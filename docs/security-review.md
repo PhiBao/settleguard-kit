@@ -31,6 +31,13 @@ env handling. Method: code review + history secret scan + test evidence.
 Run at Gate 3 as well: `git log -p | grep -E 'S[A-Z2-7]{55}|sk-[A-Za-z0-9]{20,}|gaian_secret|BEGIN.*PRIVATE KEY'`
 Expected: no matches (demo secrets live only in gitignored `.env.local`).
 
+## Addendum — real Gaian integration + Cloudflare cron (post-Gate-3)
+- Gaian sandbox API key/secret and `GAIAN_DEMO_USER_ID` live only in gitignored `.env.local` and Vercel secrets. Keys are quoted in the env file to preserve base64 padding; the loader strips quotes before HMAC. Values never logged.
+- Sandbox KYC uses a synthetic demo identity (no real person's data). A production key was rejected for settlement (sandbox 500) and deliberately not used; base URL is pinned to `sandbox.gaian.network`.
+- `src/gaian/settlement.ts` signs Gaian's returned XDR exactly as returned (no re-preparation) and submits only to testnet Horizon (constructor refuses non-testnet URLs). Gas is capped by the demo funder's testnet balance; no mainnet value.
+- Cloudflare Worker (`worker/index.ts`) holds `APP_URL` + `CRON_SECRET` as Worker secrets, calls the protected Vercel route every 5 min; Vercel Hobby cannot schedule more than daily, hence the split. Secret compared with `crypto.timingSafeEqual` on Vercel.
+- `verify:proof` re-fetches Gaian order status with server-side keys; bundles contain only IDs/hashes, never credentials.
+
 ## Residual risks (accepted, disclosed)
 - **Distributed exactly-once:** expiry/refund dedupe is process-local (in-memory store). Two server instances could race a refund; add DB unique constraint on `(intent_id, terminal_tx)` before mainnet/multi-instance deploy.
 - **Ephemeral demo keys per process** when env secrets unset (API process generates funded testnet keys). Public keys differ per restart; bundles on disk remain the durable proof.

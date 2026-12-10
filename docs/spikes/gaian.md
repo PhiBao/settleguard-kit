@@ -1,19 +1,14 @@
-# T03 Spike — Gaian v2 (2026-12-10)
+# T03 Spike — Gaian v2 (final, 2026-12-10) — LIVE SETTLEMENT PASS
 
-**Result: BLOCKED_NO_KEYS — client implemented for real, live quote not captured.**
+**Result: PASS.** Real sandbox key (founder provided; `GAIAN_API_KEY`/`GAIAN_API_SECRET` in gitignored `.env.local`, values quoted to preserve `=` padding; loader strips quotes).
 
-Evidence (real HTTP to `https://sandbox.gaian.network/api/v2/parseQr`):
-- Dummy-signed probe **without** `X-Request-ID` → `400 {"message":"missing required header: X-Request-ID"}`.
-- After adding `X-Request-ID: <uuid>` (client fix) → `500 Internal server error` at tenant resolution (dummy tenant does not exist). Header/signing shape passes gateway validation; endpoint is live.
-- `pnpm spike:gaian` prints `BLOCKED_NO_KEYS` and never fabricates a quote/order.
+Evidence:
+- Sandbox key authenticates: `POST /api/v2/parseQr` → 200 with decoded VietQR (tran minh quang, Vietcombank). The earlier production key gave sandbox 500 and production `banks` 200 — it was replaced per founder.
+- `POST /api/v2/users` → userId; `POST /api/v2/users/{id}/wallets` linked the demo Stellar G…; `POST /api/v2/users/{id}/kyc` (synthetic sandbox identity) → VN market `APPROVED` after polling. Nationality `US` works; `VN` nationality was blocked by tenant config (`ERR_COUNTRY_BLOCKED`).
+- `POST /api/v2/quote` → quoteId (`chainId 148`, USDC), `POST /api/v2/orders` with `sourceAsset: "XLM"` → `encodedTransaction` (unsigned Stellar XDR base64) + order memo.
+- Signed the returned XDR exactly (no re-preparation) with the demo funder key, submitted to Horizon testnet (`8bfe7534…`), `POST /api/v2/orders/{id}/verify` → `status 1 verified`, then polled `GET /api/v2/orders/{id}` → **`status 10 completed`**.
+- Live public app create-intent reproduced the whole flow in ~27s → `SETTLED`, Gaian `completed`.
 
-Signing (verified deterministically in `tests/integration/gaian.spike.test.ts`):
-`base64url-with-padding(HMAC-SHA256(secret, apiKey+method+path+query+canonicalBody+timestamp))`, canonical body = top-level keys sorted, compact JSON. Source: https://developer.gaian.network/v2/authentication
+Signing (deterministic tests in `tests/integration/gaian.spike.test.ts`): HMAC-SHA256 over `apiKey+method+path+query+canonicalBody+timestamp`, base64 with `+/`→`-_` and padding kept. Gateway requires `X-Request-ID` (found by first probe; fixed in client). Quote TTL 120s; identity exactly one of userId/email/walletAddress.
 
-Endpoints implemented in `src/gaian/client.ts`:
-- `POST /api/v2/parseQr`, `POST /api/v2/quote` (chainId 148 = Stellar, USDC only, quote TTL 120s), `POST /api/v2/orders`, `POST /api/v2/orders/{id}/verify`, `GET /api/v2/orders/{id}` (terminal: 10/20/21/22).
-Sources: https://developer.gaian.network/v2/api-reference/payments/quote.md , place-order.md , order-status.md
-
-**Fallback declared (per TASKS T03):** KEEP Gaian client as the real settlement leg; it activates end-to-end when sandbox keys are provided server-side (`GAIAN_API_KEY`/`GAIAN_HMAC_SECRET`). Meanwhile the escrow + Reflector legs run on Stellar testnet for real, and intents without Gaian keys are labeled `HELD / GAIAN_NOT_CONFIGURED` — never shown as settled. Product pivot to Policy Composer is NOT triggered: Gaian API itself responded correctly; only credentials are missing.
-
-To unblock: create sandbox key at Gaian self-serve (no support request needed per docs), set env vars, re-run `pnpm spike:gaian`.
+Endpoints in `src/gaian/client.ts` + real orchestration in `src/gaian/settlement.ts`. Proof: `proof/intent_fbde5851-3f7.json`; `pnpm verify:proof` re-fetches Gaian order status=10.

@@ -1,25 +1,21 @@
-# Demo Checklist — 4-minute live slot (rehearsed 2026-12-10)
+# Demo Checklist — 4-minute live slot (public URL verified 2026-12-10)
 
-Judging format unconfirmed (Demo Day Dec 30). Script sized for 4 min live + async verification.
+Live app: https://settleguard-kit.vercel.app · Repo: https://github.com/PhiBao/settleguard-kit
 
-| Time | Beat | Action | Evidence (rehearsal 2026-12-10) |
+| Time | Beat | Action | Evidence |
 |---|---|---|---|
-| 0:00–0:10 | Identity | "SettleGuard turns a local QR into traceable fiat with money-back escrow." Show ledger home. | Home title + sentence render (`/` 200) |
-| 0:10–1:00 | Create | Press *Create guarded intent* (VietQR pre-filled). Watch rate pin + lock. | API create 9.0s → `HELD GAIAN_NOT_CONFIGURED`, lockTx `0889a001…` (real testnet) |
-| 1:00–1:40 | Surprise | Open seeded REFUNDED bundle: "expired quotes refund themselves." Show refund tx. | `/verify/intent_e95e5042-c93` REFUNDED, refund tx linked |
-| 1:40–2:40 | Settle path | Open SETTLED bundle; state disclosure honestly: escrow released, fiat leg not executed without Gaian keys. | `/verify/intent_d48fe020-7f1` SETTLED + holdReason + fixtures on-page |
-| 2:40–3:30 | Proof | Run `pnpm verify:proof` (Horizon-found) + click explorer links logged-out. | PASS; stellar.expert tx → 200 |
-| 3:30–4:00 | Payoff | "Every Stellar payments app rebuilds this. We ship the kit." README 60-second path. | README above-the-fold |
+| 0:00–0:10 | Identity | "SettleGuard turns a local QR into traceable fiat with money-back escrow." | Home wordmark + sentence |
+| 0:10–1:20 | Real settlement | Press **Create guarded intent** (VietQR pre-filled). Quote → escrow lock → Gaian XLM payment → `completed`. | Live public create: 201 in ~27s, `SETTLED`, quote `6d434f40…`, order `8f46beab…`, status `completed` |
+| 1:20–2:20 | Surprise | Open `/verify/intent_ff70608a-080`: escrow locked, TTL passed, real refund tx. | REFUNDED, refund `e5dfacb9…`, Horizon-found |
+| 2:20–3:20 | Proof | Open `/verify/intent_fbde5851-3f7` (all legs), then `pnpm verify:proof`: hashes, Horizon txs, Gaian status=10. | PASS on both bundles |
+| 3:20–4:00 | Payoff | "Every Stellar payments app rebuilds this. We ship the kit." README 60-second path + repo. | Live URL + public repo + Passport link |
 
 ## Reliable path
-
-- Gaian sandbox down/no keys → intents HELD with reason; seeded bundles carry the demo. Never claims settlement.
-- Testnet congestion → create takes ~9s here; pre-seeded bundles are the fallback proof.
-- Reflector stale → intent HELD `STALE_RATE` before lock (fail-closed, demo-able by pausing RPC).
-- Wallet popups → none for judges (server-side signing; demo funder pre-funded in `.env.local` / Vercel env).
-- Wifi → verification page also works from committed `proof/*.json` + explorer links.
+- Gaian sandbox reachable; if it degrades, both deterministic seeded bundles stay live on the public URL (`/verify/...`).
+- Stellar testnet: server-side signing; judges need no wallet/popup.
+- Reflector stale → HELD `STALE_RATE` before lock (fail-closed).
+- Short TTL is a disclosed fixture; the 5-minute Cloudflare cron calls the protected Vercel expiry endpoint (endpoint 200 verified; local `wrangler dev --test-scheduled` blocked by env IPC error).
+- No video recorded (founder decision if the form requires one).
 
 ## Not in demo
-
-- No video recorded (founder decision at Gate 3 if event requires one).
-- No mainnet, no real money, no judge keys/credentials required.
+Mainnet, real fiat, judge keys/credentials.
