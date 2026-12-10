@@ -79,7 +79,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ intentI
       <p className="mono" style={{ fontSize: 12 }}>
         {bundle.quote
           ? `quoteId=${bundle.quote.quoteId} orderId=${bundle.quote.orderId ?? "-"} settlement=${bundle.quote.settlementAmount} ${bundle.quote.settlementCurrency} status=${bundle.quote.orderStatusLabel ?? "-"}`
-          : "No Gaian quote — intent held (see holdReason). Gaian leg activates with sandbox keys; nothing is faked."}
+          : "No Gaian quote — intent held (see holdReason). Nothing is faked."}
       </p>
 
       <h2 style={{ fontSize: 16 }}>Rate pin (Reflector)</h2>
@@ -87,6 +87,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ intentI
         {bundle.ratePin
           ? `${bundle.ratePin.network} ${bundle.ratePin.assetLabel} = ${bundle.ratePin.price} (raw ${bundle.ratePin.priceRaw} / 10^${bundle.ratePin.decimals}) verdict=${bundle.ratePin.verdict} feedTs=${bundle.ratePin.feedTimestamp} contract=${bundle.ratePin.contractId}`
           : "No Reflector pin recorded."}
+        {bundle.ratePinPost ? <><br />post-quote pin: {bundle.ratePinPost.network} {bundle.ratePinPost.assetLabel} = {bundle.ratePinPost.price} verdict={bundle.ratePinPost.verdict} feedTs={bundle.ratePinPost.feedTimestamp} (divergence gate checked before payout)</> : null}
       </p>
       <p style={{ fontSize: 12 }}>Re-verify locally: <code className="mono">pnpm verify:proof</code></p>
     </main>

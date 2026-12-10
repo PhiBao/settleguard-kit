@@ -1,6 +1,6 @@
 import { GaianGateway } from "@/gaian/gateway";
 import { EscrowService } from "@/escrow/service";
-import { fetchRatePin } from "@/reflector/guard";
+import { fetchRatePin, rateDivergence } from "@/reflector/guard";
 import { transitionIntent } from "./machine";
 import { intentStore, type StoredIntent } from "./store";
 import type { SettlementIntent } from "./contracts";
@@ -76,11 +76,14 @@ export class IntentService {
     const { stored, created } = await this.store.create(intent);
     if (!created) return stored; // idempotent replay
 
-    // 1) Rate pin first: stale oracle = hold before any money moves.
+    // 1) Rate pin first: stale oracle or stablecoin depeg = hold before money moves.
     const rate = await fetchRatePin();
     if (rate.pin) await this.store.setRatePin(intent.id, rate.pin);
-    if (!rate.allowedToSettle) {
-      const held = transitionIntent(stored.intent, "HELD", { holdReason: `STALE_RATE: ${rate.reason}` });
+    const preDivergence = rate.pin ? rateDivergence(rate.pin, rate.pin) : { blocked: true, reason: "no pin" };
+    if (!rate.allowedToSettle || preDivergence.blocked) {
+      const held = transitionIntent(stored.intent, "HELD", {
+        holdReason: preDivergence.blocked && rate.pin ? `RATE_DIVERGENCE: ${preDivergence.reason}` : `STALE_RATE: ${rate.reason}`,
+      });
       await this.store.updateIntent(held);
       return this.store.get(intent.id)!;
     }
@@ -148,6 +151,14 @@ export class IntentService {
     cur = await this.store.updateIntent(cur).then((s) => s.intent);
 
     // 4) Gaian payment + verify + poll (when configured).
+    // Reflector divergence gate runs BEFORE the payout signs anything:
+    // a depeg/move between quote pin and now holds the intent (lock refunds at expiry).
+    if (this.gateway.isConfigured() && quoteNow && !input.bankAccount && !gaianFailure && rate.pin) {
+      const post = await fetchRatePin();
+      if (post.pin) await this.store.setRatePinPost(intent.id, post.pin);
+      const div = post.pin ? rateDivergence(rate.pin, post.pin) : { blocked: true, reason: `post-quote pin unavailable: ${post.reason}` };
+      if (div.blocked) gaianFailure = `RATE_DIVERGENCE: ${div.reason}`;
+    }
     if (this.gateway.isConfigured() && quoteNow && !input.bankAccount && !gaianFailure) {
       cur = transitionIntent(cur, "VERIFYING", {});
       cur = (await this.store.updateIntent(cur)).intent;

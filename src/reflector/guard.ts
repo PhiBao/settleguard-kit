@@ -58,3 +58,34 @@ export function guardDecision(pin: { verdict: RateVerdict } | null): { allowedTo
     ? { allowedToSettle: true, reason: "rate FRESH" }
     : { allowedToSettle: false, reason: `rate ${pin.verdict}; settle blocked` };
 }
+
+export interface DivergenceResult { blocked: boolean; reason: string }
+
+/**
+ * Load-bearing Reflector gate: settlement is blocked when the pinned stablecoin
+ * depegs from $1 or moves beyond threshold between the pre-quote pin and the
+ * pre-payment pin. Without Reflector this check cannot be answered at all.
+ */
+export function rateDivergence(
+  pre: ContractRatePin,
+  post: ContractRatePin,
+  opts?: { depegThreshold?: number; moveThreshold?: number },
+): DivergenceResult {
+  const depegThreshold = opts?.depegThreshold ?? 0.02;
+  const moveThreshold = opts?.moveThreshold ?? 0.01;
+  if (pre.verdict !== "FRESH" || post.verdict !== "FRESH") {
+    return { blocked: true, reason: `pin not FRESH (pre=${pre.verdict} post=${post.verdict})` };
+  }
+  for (const [label, pin] of [["pre", pre], ["post", post]] as const) {
+    if (pin.assetLabel.includes("USDC") && Math.abs(pin.price - 1) > depegThreshold) {
+      return { blocked: true, reason: `${label} USDC depeg: price=${pin.price} deviates >${depegThreshold * 100}% from $1` };
+    }
+  }
+  if (pre.price !== 0) {
+    const move = Math.abs(post.price / pre.price - 1);
+    if (move > moveThreshold) {
+      return { blocked: true, reason: `rate moved ${(move * 100).toFixed(3)}% between pins (pre=${pre.price} post=${post.price}); exceeds ${moveThreshold * 100}%` };
+    }
+  }
+  return { blocked: false, reason: `stable (pre=${pre.price} post=${post.price})` };
+}

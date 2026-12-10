@@ -15,7 +15,7 @@ function diskStored(): StoredIntent[] {
     const dir = path.join(process.cwd(), "proof");
     return fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => {
       const b = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as ProofBundle;
-      return { intent: b.intent, quote: b.quote, escrow: b.escrow, ratePin: b.ratePin, fixtures: b.fixtures };
+      return { intent: b.intent, quote: b.quote, escrow: b.escrow, ratePin: b.ratePin, ratePinPost: b.ratePinPost, fixtures: b.fixtures };
     }).sort((a, b) => b.intent.createdAt.localeCompare(a.intent.createdAt));
   } catch { return []; }
 }

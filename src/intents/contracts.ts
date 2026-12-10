@@ -106,6 +106,7 @@ export const ProofBundleSchema = z.object({
   quote: QuoteReceiptSchema.optional(),
   escrow: EscrowLockSchema.optional(),
   ratePin: RatePinSchema.optional(),
+  ratePinPost: RatePinSchema.optional(),
   fixtures: z.array(z.string()).default([]), // disclosed demo fixtures ONLY
   staleLegs: z.array(z.string()).default([]),
 });

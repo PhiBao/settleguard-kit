@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import type { ProofBundle } from "@/intents/contracts";
+import { rateDivergence } from "@/reflector/guard";
 import type { StoredIntent } from "@/intents/store";
 import { ProofBundleSchema } from "@/intents/contracts";
 
@@ -33,6 +34,7 @@ export function buildBundle(stored: StoredIntent, opts?: { fixtures?: string[] }
     quote: stored.quote,
     escrow: stored.escrow,
     ratePin: stored.ratePin,
+    ratePinPost: stored.ratePinPost,
     fixtures: opts?.fixtures ?? stored.fixtures ?? [],
     staleLegs: missingLegs(stored),
   };
@@ -57,5 +59,9 @@ export function verifyBundleShape(bundle: ProofBundle): LegCheck[] {
     checks.push({ leg: "escrow-terminal", status: "PRESENT_UNVERIFIED", detail: `release=${bundle.escrow.releaseTxHash ?? "-"} refund=${bundle.escrow.refundTxHash ?? "-"}` });
   }
   checks.push({ leg: "rate-pin", status: bundle.ratePin ? "PRESENT_UNVERIFIED" : "MISSING", detail: bundle.ratePin ? `${bundle.ratePin.network} ${bundle.ratePin.assetLabel} price=${bundle.ratePin.price} verdict=${bundle.ratePin.verdict}` : "no Reflector pin" });
+  if (bundle.ratePin && bundle.ratePinPost) {
+    const div = rateDivergence(bundle.ratePin, bundle.ratePinPost);
+    checks.push({ leg: "rate-divergence", status: div.blocked ? "MISSING" : "PRESENT_UNVERIFIED", detail: div.blocked ? `BLOCKED (would hold): ${div.reason}` : `pass: ${div.reason}` });
+  }
   return checks;
 }

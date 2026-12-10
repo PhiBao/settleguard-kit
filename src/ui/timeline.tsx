@@ -15,7 +15,7 @@ function Leg({ n, title, status, detail }: { n: number; title: string; status: "
 }
 
 export function LegTimeline({ stored }: { stored: StoredIntent }) {
-  const { intent, quote, escrow, ratePin } = stored;
+  const { intent, quote, escrow, ratePin, ratePinPost } = stored;
   const stateOrder = ["QUOTED", "LOCKED", "VERIFYING", "SETTLING", "SETTLED"];
   const idx = stateOrder.indexOf(intent.state);
   const legStatus = (i: number, has: boolean): "done" | "active" | "pending" | "held" => {
@@ -33,7 +33,7 @@ export function LegTimeline({ stored }: { stored: StoredIntent }) {
       <Leg n={3} title="On-chain verify + fiat" status={legStatus(2, !!quote?.orderId)}
         detail={quote?.orderId ? `orderId=${quote.orderId} status=${quote.orderStatusLabel ?? "-"} tx=${quote.transactionHash ?? "-"}` : "no order placed"} />
       <Leg n={4} title="Rate pin (Reflector)" status={ratePin ? (ratePin.verdict === "FRESH" ? "done" : "held") : "pending"}
-        detail={ratePin ? `${ratePin.network} ${ratePin.assetLabel} = ${ratePin.price} verdict=${ratePin.verdict} feedTs=${ratePin.feedTimestamp}` : "no pin"} />
+        detail={ratePin ? `${ratePin.network} ${ratePin.assetLabel} = ${ratePin.price} verdict=${ratePin.verdict} feedTs=${ratePin.feedTimestamp}${ratePinPost ? ` · post-quote ${ratePinPost.price} (${ratePinPost.verdict})` : ""}` : "no pin"} />
       <Leg n={5} title="Settlement / refund" status={intent.state === "SETTLED" || intent.state === "REFUNDED" ? "done" : intent.state === "HELD" ? "held" : "pending"}
         detail={
           intent.state === "SETTLED" ? `settled releaseTx=${escrow?.releaseTxHash ?? "-"}`

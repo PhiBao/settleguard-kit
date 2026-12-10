@@ -15,6 +15,7 @@ export interface StoredIntent {
   quote?: QuoteReceipt;
   escrow?: EscrowLock;
   ratePin?: RatePin;
+  ratePinPost?: RatePin;
   fixtures?: string[];
 }
 
@@ -122,6 +123,13 @@ export class IntentStore {
   async setRatePin(intentId: string, ratePin: RatePin): Promise<StoredIntent> {
     const s = this.mustGet(intentId);
     s.ratePin = ratePin;
+    await this.persistStored(s);
+    return s;
+  }
+
+  async setRatePinPost(intentId: string, ratePinPost: RatePin): Promise<StoredIntent> {
+    const s = this.mustGet(intentId);
+    s.ratePinPost = ratePinPost;
     await this.persistStored(s);
     return s;
   }
