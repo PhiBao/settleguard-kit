@@ -1,17 +1,20 @@
 import { Asset, Keypair, Memo, Networks, Operation, TransactionBuilder, Horizon } from "@stellar/stellar-sdk";
-import { TrustlessClient, signXdrExactly } from "./client";
+import { TrustlessClient, signXdrExactly, txHashOf } from "./client";
 import type { EscrowLock, SettlementIntent } from "@/intents/contracts";
 
 /**
  * EscrowService.
  * - trustless mode (TRUSTLESS_API_KEY + DEMO_FUNDER_SECRET): build unsigned
- *   escrow tx via Trustless v2, sign EXACTLY as returned, submit. Lock/release.
- * - native-hold mode (fallback, proven gap = no Trustless key): real Stellar
- *   testnet payments payer -> escrow account -> payee/payer with memo=intent id.
+ *   escrow tx via Trustless API (v1 dev or v2 beta by base URL), sign EXACTLY
+ *   as returned, submit. v1 roles: payer funds + receives collateral back;
+ *   server operator approves/releases/resolves (3-party separation).
+ * - native-hold mode (fallback, no Trustless key): real Stellar testnet
+ *   payments payer -> escrow account -> payee/payer with memo=intent id.
  *   Labeled `native-hold` everywhere; demo asset is XLM (see fixtures in proof).
  * Exactly-once: release/refund are no-ops returning the recorded tx when the
  * terminal tx already exists; refund after release throws.
  */
+export const TESTNET_USDC_ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
 
 export interface PaymentSender {
   payXlm(args: { fromSecret: string; to: string; amount: string; memo?: string }): Promise<string>;
@@ -138,6 +141,9 @@ export class EscrowService {
 
   async lock(intent: SettlementIntent, amountHuman: string): Promise<EscrowLock> {
     const memo = intent.id;
+    if (this.mode() === "trustless" && this.trustless.version() === "v1") {
+      return this.lockTrustlessV1(intent, amountHuman, memo);
+    }
     if (this.mode() === "trustless") {
       const funder = this.funderPublicKey();
       const admin = Keypair.random().publicKey();
@@ -182,6 +188,9 @@ export class EscrowService {
   async release(escrow: EscrowLock, payee: string): Promise<EscrowLock> {
     if (escrow.releaseTxHash) return escrow; // exactly-once
     if (escrow.refundTxHash) throw new Error("ESCROW_ALREADY_REFUNDED cannot release");
+    if (escrow.mode === "trustless" && this.trustless.version() === "v1") {
+      return this.releaseTrustlessV1(escrow);
+    }
     if (escrow.mode === "trustless") {
       const rel = await this.trustless.releaseFunds({
         contractId: escrow.contractId!, releaseSigner: this.funderPublicKey(), milestoneIndexes: [0],
@@ -198,6 +207,9 @@ export class EscrowService {
   async refund(escrow: EscrowLock, payerRefundTo: string): Promise<EscrowLock> {
     if (escrow.refundTxHash) return escrow; // exactly-once
     if (escrow.releaseTxHash) throw new Error("ESCROW_ALREADY_RELEASED cannot refund");
+    if (escrow.mode === "trustless" && this.trustless.version() === "v1") {
+      return this.refundTrustlessV1(escrow, payerRefundTo);
+    }
     if (escrow.mode === "trustless") {
       // Trustless v2 single-release refund = resolve dispute / withdraw path is
       // role-specific; native-demo intents never use trustless mode without keys.
@@ -206,6 +218,98 @@ export class EscrowService {
     }
     const hash = await this.payments.payXlm({ fromSecret: this.escrowSecret, to: payerRefundTo, amount: escrow.amount, memo: escrow.memo });
     return { ...escrow, refundTxHash: hash, refundedAt: new Date().toISOString() };
+  }
+
+  // ---- Trustless v1 (dev API, testnet) ----
+
+  private v1Unsigned(json: unknown): string {
+    const j = json as Record<string, unknown>;
+    const d = (j.data ?? j) as Record<string, unknown>;
+    return String(d.unsignedTransaction ?? d.unsignedXdr ?? "");
+  }
+
+  private async v1BuildSignSend(pathLabel: string, build: Promise<{ status: number; json: unknown }>, secret: string): Promise<{ signedXdr: string; sentJson: Record<string, unknown> }> {
+    const built = await build;
+    if (built.status >= 300) throw new Error(`${pathLabel} build failed (${built.status}): ${JSON.stringify(built.json).slice(0, 300)}`);
+    const unsigned = this.v1Unsigned(built.json);
+    if (!unsigned) throw new Error(`${pathLabel}: no unsignedTransaction in response`);
+    const signedXdr = signXdrExactly(unsigned, secret, this.passphrase);
+    const sent = await this.trustless.sendTransactionV1(signedXdr);
+    if (sent.status >= 300) throw new Error(`${pathLabel} send failed (${sent.status}): ${JSON.stringify(sent.json).slice(0, 300)}`);
+    const sj = sent.json as unknown as Record<string, unknown>;
+    return { signedXdr, sentJson: (sj.data ?? sj) as Record<string, unknown> };
+  }
+
+  /** Ensure the payer holds enough testnet USDC for the escrow amount (DEX swap XLM→USDC if short). */
+  private async ensureUsdcFloat(amountHuman: string): Promise<void> {
+    const server = new Horizon.Server("https://horizon-testnet.stellar.org");
+    const funder = this.funderPublicKey();
+    const usdc = new Asset("USDC", TESTNET_USDC_ISSUER);
+    const acct = await server.loadAccount(funder);
+    const bal = Number(acct.balances.find((b) => (b as { asset_code?: string }).asset_code === "USDC")?.balance ?? 0);
+    const needed = Number(amountHuman);
+    if (bal >= needed + 0.5) return;
+    const src = await server.loadAccount(funder);
+    const tx = new TransactionBuilder(src, { fee: "100", networkPassphrase: Networks.TESTNET })
+      .addOperation(Operation.pathPaymentStrictReceive({
+        sendAsset: Asset.native(), sendMax: "40", destination: funder, destAsset: usdc,
+        destAmount: String(Math.ceil(needed + 1)), path: [],
+      }))
+      .setTimeout(180)
+      .build();
+    tx.sign(Keypair.fromSecret(this.funderSecret));
+    await server.submitTransaction(tx);
+  }
+
+  private async lockTrustlessV1(intent: SettlementIntent, amountHuman: string, memo: string): Promise<EscrowLock> {
+    await this.ensureDemoFunder();
+    await this.ensureUsdcFloat(amountHuman);
+    const funder = this.funderPublicKey();
+    const operator = this.escrowPublic;
+    const deploy = await this.v1BuildSignSend("trustless-v1 deploy", this.trustless.deployEscrowV1({
+      signer: funder, engagementId: intent.id, title: `SettleGuard ${intent.id}`,
+      description: "Guarded settlement collateral escrow (SettleGuard Kit)",
+      roles: {
+        approver: operator, serviceProvider: funder, platformAddress: funder,
+        releaseSigner: operator, disputeResolver: operator, receiver: funder,
+      },
+      amount: Number(amountHuman), platformFee: 0,
+      milestones: [{ description: "Gaian settlement completed", status: "pending", approved: false }],
+      trustline: { address: TESTNET_USDC_ISSUER, symbol: "USDC" },
+    }), this.funderSecret);
+    const contractId = String(deploy.sentJson.contractId ?? "");
+    if (!contractId) throw new Error("trustless-v1 deploy: contractId missing from send response");
+    const fund = await this.v1BuildSignSend("trustless-v1 fund", this.trustless.fundEscrowV1({
+      contractId, signer: funder, amount: Number(amountHuman),
+    }), this.funderSecret);
+    return {
+      mode: "trustless", contractId, engagementId: intent.id,
+      amount: amountHuman, assetCode: "USDC", memo,
+      lockTxHash: txHashOf(fund.signedXdr, this.passphrase), lockedAt: new Date().toISOString(),
+    };
+  }
+
+  private async releaseTrustlessV1(escrow: EscrowLock): Promise<EscrowLock> {
+    const operatorSecret = this.escrowSignerSecret();
+    await this.v1BuildSignSend("trustless-v1 approve", this.trustless.approveMilestoneV1({
+      contractId: escrow.contractId!, milestoneIndex: "0", approver: this.escrowPublic,
+    }), operatorSecret);
+    const rel = await this.v1BuildSignSend("trustless-v1 release", this.trustless.releaseFundsV1({
+      contractId: escrow.contractId!, releaseSigner: this.escrowPublic,
+    }), operatorSecret);
+    return { ...escrow, releaseTxHash: txHashOf(rel.signedXdr, this.passphrase), releasedAt: new Date().toISOString(), releaseTo: this.funderPublicKey() };
+  }
+
+  private async refundTrustlessV1(escrow: EscrowLock, payerRefundTo: string): Promise<EscrowLock> {
+    const funderSecret = this.funderSecret;
+    await this.v1BuildSignSend("trustless-v1 dispute", this.trustless.disputeEscrowV1({
+      contractId: escrow.contractId!, signer: this.funderPublicKey(),
+    }), funderSecret);
+    const resolved = await this.v1BuildSignSend("trustless-v1 resolve", this.trustless.resolveDisputeV1({
+      contractId: escrow.contractId!, disputeResolver: this.escrowPublic,
+      distributions: [{ address: payerRefundTo, amount: Number(escrow.amount) }],
+    }), this.escrowSignerSecret());
+    return { ...escrow, refundTxHash: txHashOf(resolved.signedXdr, this.passphrase), refundedAt: new Date().toISOString() };
   }
 
   /** Expose generated demo funder for intent fromAddress wiring (T15). */

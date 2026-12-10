@@ -1,0 +1,81 @@
+{
+  "intentId": "intent_9cd9d84a-69f",
+  "bundleHash": "d491725e35bee7a24ac8038a393d9a773b1c4c08b90a7b76cb7af2fb96ef1964",
+  "createdAt": "2026-12-10T19:59:07.332Z",
+  "intent": {
+    "id": "intent_9cd9d84a-69f",
+    "kind": "qr",
+    "qrString": "00020101021238600010A00000072701300006970407011697040000000000180208QRIBFTTA53037045802VN63047A5B",
+    "amountFiat": 250000,
+    "fiatCurrency": "VND",
+    "settlementCurrency": "USDC",
+    "chainId": 148,
+    "fromAddress": "GARLECRPALEUR7RAPAOGCEPBT5P3YGARYVQ66NBDTWVI2GLXOK6Y2CKF",
+    "state": "SETTLED",
+    "providerMode": "gaian-sandbox",
+    "idempotencyKey": "seed-settle-1796932680455",
+    "intentExpiresAt": "2026-12-10T20:58:00.455Z",
+    "createdAt": "2026-12-10T19:58:00.455Z",
+    "updatedAt": "2026-12-10T19:59:06.334Z"
+  },
+  "quote": {
+    "quoteId": "d767055f-b3f3-4b12-88fa-1c8e020cd506",
+    "orderId": "a0890692-3193-44d5-ac02-e99df2e151a0",
+    "fiatAmount": 250000,
+    "fiatCurrency": "VND",
+    "settlementAmount": "9.8818059",
+    "settlementCurrency": "USDC",
+    "exchangeRate": "25804.9999",
+    "protocolFeeUsd": "0.0000000",
+    "minimumFeeUsd": "0.1937609",
+    "expiresAt": "2026-12-10T20:01:04.375Z",
+    "requestId": "c05c8d08-0843-4899-beb1-2e4c409179e5",
+    "httpStatus": 200,
+    "orderStatusLabel": "completed",
+    "transactionHash": "3ceab1dc0d3e52abd54f3d8bbab0de0fb1c23fffae1b4d4ce9301d9f4616e51a"
+  },
+  "escrow": {
+    "mode": "trustless",
+    "contractId": "CCK3ZG57H4K5N4J56PYJG32QYP7HV3SZIIGFNQNA5SB7C6QPSIUDNF32",
+    "engagementId": "intent_9cd9d84a-69f",
+    "amount": "9.8818059",
+    "assetCode": "USDC",
+    "memo": "intent_9cd9d84a-69f",
+    "lockTxHash": "9cfbf0b1285bcd49d09ece1e34d763d78a87564a09a9e7a178c8e5febf3456e0",
+    "releaseTxHash": "773709385af57dc935cd583390fe1826ab55df940e0d150778337e8c7e3404e4",
+    "releaseTo": "GARLECRPALEUR7RAPAOGCEPBT5P3YGARYVQ66NBDTWVI2GLXOK6Y2CKF",
+    "lockedAt": "2026-12-10T19:58:23.538Z",
+    "releasedAt": "2026-12-10T19:59:03.590Z"
+  },
+  "ratePin": {
+    "contractId": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+    "network": "mainnet-read",
+    "rpcUrl": "https://rpc.lightsail.network/",
+    "assetLabel": "Other:USDC",
+    "priceRaw": "100067246773139",
+    "decimals": 14,
+    "price": 1.00067246773139,
+    "feedTimestamp": 1796932500,
+    "fetchedAt": "2026-12-10T19:58:04.128Z",
+    "verdict": "FRESH",
+    "maxAgeSec": 3600
+  },
+  "ratePinPost": {
+    "contractId": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+    "network": "mainnet-read",
+    "rpcUrl": "https://rpc.lightsail.network/",
+    "assetLabel": "Other:USDC",
+    "priceRaw": "100067246773139",
+    "decimals": 14,
+    "price": 1.00067246773139,
+    "feedTimestamp": 1796932500,
+    "fetchedAt": "2026-12-10T19:58:27.671Z",
+    "verdict": "FRESH",
+    "maxAgeSec": 3600
+  },
+  "fixtures": [
+    "sandbox-vietqr-prefill",
+    "escrow-release-path-demo"
+  ],
+  "staleLegs": []
+}

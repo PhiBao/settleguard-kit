@@ -1,0 +1,55 @@
+{
+  "intentId": "intent_7f441ce4-af4",
+  "bundleHash": "e0221457e25d0af821ad56a0c50b4249fb0ccaaf099b4d1b91ad5cff61221fcc",
+  "createdAt": "2026-12-10T19:59:47.168Z",
+  "intent": {
+    "id": "intent_7f441ce4-af4",
+    "kind": "qr",
+    "qrString": "00020101021238600010A00000072701300006970407011697040000000000180208QRIBFTTA53037045802VN63047A5B",
+    "amountFiat": 250000,
+    "fiatCurrency": "VND",
+    "settlementCurrency": "USDC",
+    "chainId": 148,
+    "fromAddress": "GARLECRPALEUR7RAPAOGCEPBT5P3YGARYVQ66NBDTWVI2GLXOK6Y2CKF",
+    "state": "REFUNDED",
+    "providerMode": "gaian-sandbox",
+    "idempotencyKey": "seed-refund-1796932680455",
+    "intentExpiresAt": "2026-12-10T19:59:12.341Z",
+    "createdAt": "2026-12-10T19:59:07.341Z",
+    "updatedAt": "2026-12-10T19:59:46.429Z"
+  },
+  "escrow": {
+    "mode": "trustless",
+    "contractId": "CA6SJ4NYYYN2K2V5E6BPP2UNXLKMI3UTA7Q7U2VIYDK4I6PKVEK7TB7K",
+    "engagementId": "intent_7f441ce4-af4",
+    "amount": "10",
+    "assetCode": "USDC",
+    "memo": "intent_7f441ce4-af4",
+    "lockTxHash": "18da516357a62009e987a05774d11087e8537a9d70a97d7140dbc947e8372294",
+    "refundTxHash": "2729904f3165ed6510a2028f0559d8c38907c3cfea0e235cd71be0499b9d8248",
+    "lockedAt": "2026-12-10T19:59:28.528Z",
+    "refundedAt": "2026-12-10T19:59:43.942Z"
+  },
+  "ratePin": {
+    "contractId": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+    "network": "mainnet-read",
+    "rpcUrl": "https://rpc.lightsail.network/",
+    "assetLabel": "Other:USDC",
+    "priceRaw": "100067246773139",
+    "decimals": 14,
+    "price": 1.00067246773139,
+    "feedTimestamp": 1796932500,
+    "fetchedAt": "2026-12-10T19:59:08.214Z",
+    "verdict": "FRESH",
+    "maxAgeSec": 3600
+  },
+  "fixtures": [
+    "demo-skip-gaian-settlement-expiry-path",
+    "sandbox-vietqr-prefill",
+    "demo-ttl-5s",
+    "expiry-refund-forced-clock+60s"
+  ],
+  "staleLegs": [
+    "quote"
+  ]
+}
