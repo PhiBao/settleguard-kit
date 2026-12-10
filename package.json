@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "spike:gaian": "tsx scripts/spike-gaian.ts",
     "spike:escrow": "tsx scripts/spike-escrow.ts",
     "spike:reflector": "tsx scripts/spike-reflector.ts",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@next/eslint-plugin-next": "15.3.4",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.1.11",
     "@types/node": "^22.15.0",
     "@types/pg": "^8.23.1",
