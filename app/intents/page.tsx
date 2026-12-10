@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { intentStore } from "@/intents/store";
-import { IntentStrip } from "@/ui/strips";
+import { IntentStrip, BankIntentForm } from "@/ui/strips";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +15,7 @@ export default function IntentsPage() {
       ) : (
         all.map((s) => <IntentStrip key={s.intent.id} stored={s} />)
       )}
+      <BankIntentForm />
     </main>
   );
 }

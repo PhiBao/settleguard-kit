@@ -45,6 +45,57 @@ export function IntentStrip({ stored, selected }: { stored: StoredIntent; select
   );
 }
 
+export function BankIntentForm() {
+  const [acct, setAcct] = useState("1234567895");
+  const [code, setCode] = useState("970418");
+  const [amount, setAmount] = useState("80");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try {
+      const res = await fetch("/api/intents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bankAccount: acct, bankCode: code, bankCountry: "VN",
+          amountFiat: Number(amount), fiatCurrency: "VND", idempotencyKey: crypto.randomUUID(),
+        }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j?.error?.message ?? j?.error ?? `request failed (${res.status})`);
+      window.location.reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+    }
+  }
+
+  const inputStyle = { width: "100%", boxSizing: "border-box" as const, padding: 8, border: "1px solid var(--rule-strong)", borderRadius: "var(--radius-control)", background: "var(--paper)" };
+  return (
+    <form onSubmit={submit} style={{ border: "1px solid var(--rule)", background: "var(--paper-raised)", padding: 16, borderRadius: "var(--radius-doc)", marginTop: 16 }}>
+      <h2 style={{ fontSize: 16, marginTop: 0 }}>Direct bank intent</h2>
+      <p style={{ fontSize: 12, color: "var(--ink-soft)", marginTop: 0 }}>
+        Gaian Direct Bank Transfer is production-only (no sandbox). Without Gaian keys this intent is held and labeled — never faked as paid.
+      </p>
+      <label style={{ display: "block", fontWeight: 600, marginBottom: 6 }} htmlFor="bank-acct">Bank account number</label>
+      <input id="bank-acct" className="mono" style={inputStyle} value={acct} onChange={(e) => setAcct(e.target.value)} />
+      <label style={{ display: "block", fontWeight: 600, margin: "10px 0 6px" }} htmlFor="bank-code">Bank code (BIN)</label>
+      <input id="bank-code" className="mono" style={inputStyle} value={code} onChange={(e) => setCode(e.target.value)} />
+      <label style={{ display: "block", fontWeight: 600, margin: "10px 0 6px" }} htmlFor="bank-amt">Amount (VND)</label>
+      <input id="bank-amt" className="mono" style={{ ...inputStyle, width: 180 }} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" />
+      <div style={{ marginTop: 12 }}>
+        <button type="submit" disabled={busy} style={{ background: "var(--ink)", color: "var(--paper-raised)", border: "none", padding: "10px 18px", borderRadius: "var(--radius-control)", fontWeight: 600, cursor: busy ? "wait" : "pointer" }}>
+          {busy ? "Creating bank intent…" : "Create bank intent"}
+        </button>
+      </div>
+      {error && <p style={{ color: "var(--refunded)", marginTop: 10 }}>{error}</p>}
+    </form>
+  );
+}
+
 const VIETQR = "00020101021238600010A00000072701300006970407011697040000000000180208QRIBFTTA53037045802VN63047A5B";
 
 export function CreateIntentForm() {

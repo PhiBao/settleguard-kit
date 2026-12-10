@@ -19,6 +19,8 @@ import { VIETQR_SANDBOX } from "@/gaian/client";
 export interface CreateIntentInput {
   qrString?: string;
   bankAccount?: string;
+  bankCode?: string;
+  bankCountry?: string;
   bankName?: string;
   amountFiat: number;
   fiatCurrency?: string;
@@ -83,13 +85,28 @@ export class IntentService {
 
     // 2) Gaian leg (real when configured).
     if (this.gateway.isConfigured() && input.qrString) {
-      const parsed = await this.gateway.parseQr({ qrString: input.qrString }).catch(() => null);
-      void parsed;
       const quote = await this.gateway.createQuote({
         qrString: input.qrString, amount: input.amountFiat, chainId: 148,
         settlementCurrency: "USDC", fromAddress: funderPublic,
       });
       this.store.setQuote(intent.id, quote);
+    }
+
+    // 2b) Bank leg (Gaian Direct, production-only): verify account, then direct quote.
+    // Same IntentEngine/state machine downstream — two paths, one engine.
+    if (this.gateway.isConfigured() && input.bankAccount) {
+      const { GaianBank } = await import("@/gaian/bank");
+      const bank = new GaianBank(this.gateway.client);
+      const { verified, quote } = await bank.verifyThenQuote({
+        accountNumber: input.bankAccount,
+        code: input.bankCode ?? "",
+        amount: input.amountFiat,
+        country: input.bankCountry ?? input.fiatCurrency ?? "VN",
+        chainId: 148, settlementCurrency: "USDC", fromAddress: funderPublic,
+      });
+      this.store.setQuote(intent.id, quote);
+      const withName = { ...this.store.get(intent.id)!.intent, beneficiaryName: verified.accountName ?? undefined };
+      await this.store.updateIntent(withName);
     }
 
     // 3) Escrow lock (real tx). Demo lock amount: 10 XLM native / quoted USDC amount when Gaian quoted.

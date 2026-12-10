@@ -122,6 +122,25 @@ export class GaianClient {
   getOrderStatus(orderId: string) {
     return this.call("GET", `/api/v2/orders/${encodeURIComponent(orderId)}`);
   }
+
+  /** GET /api/v2/banks — list supported banks (production only). */
+  listBanks() {
+    return this.call("GET", "/api/v2/banks");
+  }
+
+  /** POST /api/v2/accounts/verify — never hard-fails invalid accounts (valid:false). Production only. */
+  verifyBankAccount(body: { accountNumber: string; code: string; country: string }) {
+    return this.call("POST", "/api/v2/accounts/verify", body as unknown as Record<string, unknown>);
+  }
+
+  /** POST /api/v2/quote/direct — direct bank quote (production only), consumed by POST /api/v2/orders. */
+  createDirectQuote(body: {
+    accountNumber: string; code: string; amount: number; country: string; chainId: number;
+    settlementCurrency: string; walletAddress?: string; userId?: string; email?: string;
+    beneficiaryName?: string; fromAddress?: string;
+  }) {
+    return this.call("POST", "/api/v2/quote/direct", body as unknown as Record<string, unknown>);
+  }
 }
 
 export const VIETQR_SANDBOX =
