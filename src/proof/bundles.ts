@@ -33,7 +33,7 @@ export function buildBundle(stored: StoredIntent, opts?: { fixtures?: string[] }
     quote: stored.quote,
     escrow: stored.escrow,
     ratePin: stored.ratePin,
-    fixtures: opts?.fixtures ?? [],
+    fixtures: opts?.fixtures ?? stored.fixtures ?? [],
     staleLegs: missingLegs(stored),
   };
   const bundleHash = computeBundleHash(base);

@@ -24,20 +24,38 @@ export class HorizonPaymentSender implements PaymentSender {
   async fundViaFriendbot(publicKey: string): Promise<void> {
     const res = await fetch(`https://friendbot.stellar.org?addr=${encodeURIComponent(publicKey)}`);
     if (!res.ok && res.status !== 400) throw new Error(`friendbot failed (${res.status})`);
+    // Friendbot credits asynchronously; wait until Horizon can load the account.
+    const server = new Horizon.Server(this.horizonUrl);
+    for (let i = 0; i < 15; i++) {
+      try { await server.loadAccount(publicKey); return; }
+      catch { await new Promise((r) => setTimeout(r, 2000)); }
+    }
+    throw new Error(`account not funded/visible after friendbot wait: ${publicKey}`);
   }
 
   async payXlm(args: { fromSecret: string; to: string; amount: string; memo?: string }): Promise<string> {
     const kp = Keypair.fromSecret(args.fromSecret);
     const server = new Horizon.Server(this.horizonUrl);
-    const source = await server.loadAccount(kp.publicKey());
+    let source: Awaited<ReturnType<typeof server.loadAccount>> | null = null;
+    for (let attempt = 0; attempt < 6 && !source; attempt++) {
+      try { source = await server.loadAccount(kp.publicKey()); }
+      catch { await new Promise((r) => setTimeout(r, 2000)); }
+    }
+    if (!source) throw new Error(`account not found on Horizon after funding wait: ${kp.publicKey()}`);
     const tx = new TransactionBuilder(source, { fee: "100", networkPassphrase: Networks.TESTNET })
       .addOperation(Operation.payment({ destination: args.to, asset: Asset.native(), amount: args.amount }))
       .addMemo(args.memo ? Memo.text(args.memo.slice(0, 28)) : Memo.none())
       .setTimeout(120)
       .build();
     tx.sign(kp);
-    const submitted = await server.submitTransaction(tx);
-    return submitted.hash;
+    try {
+      const submitted = await server.submitTransaction(tx);
+      return submitted.hash;
+    } catch (e) {
+      const detail = (e as { response?: { data?: { extras?: { result_codes?: unknown } } } })?.response?.data;
+      const codes = detail?.extras?.result_codes;
+      throw new Error(`tx submission failed codes=${codes ? JSON.stringify(codes) : detail ? JSON.stringify(detail).slice(0, 400) : e instanceof Error ? e.message : String(e)}`);
+    }
   }
 }
 
@@ -68,7 +86,8 @@ export class EscrowService {
     this.usdcContractId = opts.testnetUsdcContractId ?? "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
     this.payments = opts.payments ?? new HorizonPaymentSender();
     // Native-hold escrow account: dedicated key (never the funder itself).
-    const escrowKp = opts.escrowSecret ? Keypair.fromSecret(opts.escrowSecret) : Keypair.random();
+    const escrowSecretInput = opts.escrowSecret ?? process.env.DEMO_ESCROW_SECRET ?? "";
+    const escrowKp = escrowSecretInput ? Keypair.fromSecret(escrowSecretInput) : Keypair.random();
     this.escrowSecret = escrowKp.secret();
     this.escrowPublic = escrowKp.publicKey();
   }

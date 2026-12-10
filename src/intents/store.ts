@@ -11,6 +11,7 @@ export interface StoredIntent {
   quote?: QuoteReceipt;
   escrow?: EscrowLock;
   ratePin?: RatePin;
+  fixtures?: string[];
 }
 
 export class IntentStore {
