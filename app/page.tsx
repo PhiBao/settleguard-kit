@@ -22,6 +22,7 @@ function diskStored(): StoredIntent[] {
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ selected?: string }> }) {
   const { selected } = await searchParams;
+  await intentStore.hydrate();
   const fromStore = intentStore.list();
   const all = fromStore.length > 0 ? fromStore : diskStored();
   const active = all.find((s) => s.intent.id === selected) ?? all[0];

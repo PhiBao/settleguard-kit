@@ -34,7 +34,8 @@ export async function POST(req: Request) {
   if (!delivery) {
     return NextResponse.json({ error: "MISSING_DELIVERY_ID" }, { status: 400 });
   }
-  if (!intentStore.claimWebhook(delivery)) {
+  await intentStore.hydrate();
+  if (!(await intentStore.claimWebhookAsync(delivery))) {
     return NextResponse.json({ received: true, duplicate: true, delivery });
   }
 
@@ -48,6 +49,7 @@ export async function POST(req: Request) {
     const stored = intentStore.findByOrderId(orderId);
     if (stored) {
       stored.quote = { ...(stored.quote ?? ({} as never)), orderStatusLabel: statusLabel, orderId } as never;
+      await intentStore.persistStored(stored);
       applied = true;
     }
   }
@@ -56,6 +58,6 @@ export async function POST(req: Request) {
     idempotencyKey: delivery, eventType, applied, receivedAt: new Date().toISOString(),
     detail: orderId ? `orderId=${orderId} statusLabel=${statusLabel ?? ""}` : undefined,
   };
-  intentStore.recordWebhook(ev);
+  await intentStore.recordWebhook(ev);
   return NextResponse.json({ received: true, duplicate: false, applied, delivery, eventType });
 }

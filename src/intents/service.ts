@@ -79,7 +79,7 @@ export class IntentService {
 
     // 1) Rate pin first: stale oracle = hold before any money moves.
     const rate = await fetchRatePin();
-    if (rate.pin) this.store.setRatePin(intent.id, rate.pin);
+    if (rate.pin) await this.store.setRatePin(intent.id, rate.pin);
     if (!rate.allowedToSettle) {
       const held = transitionIntent(stored.intent, "HELD", { holdReason: `STALE_RATE: ${rate.reason}` });
       await this.store.updateIntent(held);
@@ -95,7 +95,7 @@ export class IntentService {
         const { gaianSettlement } = await import("@/gaian/settlement");
         const userId = await gaianSettlement.ensureUser(funderPublic);
         const quote = await gaianSettlement.createQuote(input.qrString, input.amountFiat, funderPublic, userId);
-        this.store.setQuote(intent.id, quote);
+        await this.store.setQuote(intent.id, quote);
       } catch (e) {
         gaianFailure = `GAIAN_QUOTE_FAILED: ${e instanceof Error ? e.message : String(e)}`;
       }
@@ -114,7 +114,7 @@ export class IntentService {
         country: input.bankCountry ?? input.fiatCurrency ?? "VN",
         chainId: 148, settlementCurrency: "USDC", fromAddress: funderPublic,
       });
-        this.store.setQuote(intent.id, quote);
+        await this.store.setQuote(intent.id, quote);
         const withName = { ...this.store.get(intent.id)!.intent, beneficiaryName: verified.accountName ?? undefined };
         await this.store.updateIntent(withName);
       } catch (e) {
@@ -128,7 +128,7 @@ export class IntentService {
     const quoteNow = current.quote;
     const lockAmount = quoteNow ? quoteNow.settlementAmount : "10";
     const escrowLock = await this.escrow.lock(current.intent, lockAmount);
-    this.store.setEscrow(intent.id, escrowLock);
+    await this.store.setEscrow(intent.id, escrowLock);
     let cur = transitionIntent(current.intent, "LOCKED", { escrowLocked: true });
     cur = await this.store.updateIntent(cur).then((s) => s.intent);
 
@@ -139,7 +139,7 @@ export class IntentService {
       try {
         const { gaianSettlement } = await import("@/gaian/settlement");
         const exec = await gaianSettlement.payAndVerify(quoteNow, funderSecret);
-        this.store.setQuote(intent.id, exec.quote);
+        await this.store.setQuote(intent.id, exec.quote);
         gaianCompleted = exec.terminalStatus === 10;
       } catch (e) {
         gaianFailure = `GAIAN_SETTLEMENT_FAILED: ${e instanceof Error ? e.message : String(e)}`;
@@ -153,7 +153,7 @@ export class IntentService {
       cur = transitionIntent(cur, "SETTLING", { rateVerdict: "FRESH" });
       cur = (await this.store.updateIntent(cur)).intent;
       const released = await this.escrow.release(escrowLock, payee);
-      this.store.setEscrow(intent.id, released);
+      await this.store.setEscrow(intent.id, released);
       cur = transitionIntent(cur, "SETTLED", { rateVerdict: "FRESH" });
       cur = (await this.store.updateIntent(cur)).intent;
       const done = this.store.get(intent.id)!;
@@ -169,7 +169,7 @@ export class IntentService {
       cur = transitionIntent(cur, "SETTLING", { rateVerdict: "FRESH" });
       cur = (await this.store.updateIntent(cur)).intent;
       const released = await this.escrow.release(escrowLock, payee);
-      this.store.setEscrow(intent.id, released);
+      await this.store.setEscrow(intent.id, released);
       cur = transitionIntent(cur, "SETTLED", { rateVerdict: "FRESH" });
       cur = { ...cur, holdReason: this.gateway.isConfigured() ? undefined : "ESCROW_RELEASED_FIAT_LEG_NOT_EXECUTED_GAIAN_NOT_CONFIGURED" };
       cur = (await this.store.updateIntent(cur)).intent;

@@ -33,6 +33,7 @@ function persistSecrets(secrets: Record<string, string>) {
 
 async function main() {
   loadEnvLocal();
+  await intentStore.hydrate();
   const payments = new HorizonPaymentSender();
 
   if (!process.env.DEMO_FUNDER_SECRET) {

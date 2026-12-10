@@ -4,7 +4,8 @@ import { IntentStrip, BankIntentForm } from "@/ui/strips";
 
 export const dynamic = "force-dynamic";
 
-export default function IntentsPage() {
+export default async function IntentsPage() {
+  await intentStore.hydrate();
   const all = intentStore.list();
   return (
     <main style={{ maxWidth: 900, margin: "0 auto", padding: "16px 20px 40px" }}>

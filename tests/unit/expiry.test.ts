@@ -31,13 +31,13 @@ describe("escrow expiry (deterministic, fake payments = logic only; live txs in 
     const payer = Keypair.random().publicKey();
 
     await store.create(intent("exp1", "LOCKED", "2026-12-10T09:30:00Z"));
-    store.setEscrow("exp1", { mode: "native-hold", escrowAccount: escrow.escrowAccount(), amount: "10.25", assetCode: "XLM", memo: "exp1", lockTxHash: "lock-tx-1" });
+    await store.setEscrow("exp1", { mode: "native-hold", escrowAccount: escrow.escrowAccount(), amount: "10.25", assetCode: "XLM", memo: "exp1", lockTxHash: "lock-tx-1" });
 
     await store.create(intent("done1", "SETTLED", "2026-12-10T09:30:00Z"));
-    store.setEscrow("done1", { mode: "native-hold", escrowAccount: escrow.escrowAccount(), amount: "10.25", assetCode: "XLM", memo: "done1", lockTxHash: "lock-tx-2", releaseTxHash: "rel-tx" });
+    await store.setEscrow("done1", { mode: "native-hold", escrowAccount: escrow.escrowAccount(), amount: "10.25", assetCode: "XLM", memo: "done1", lockTxHash: "lock-tx-2", releaseTxHash: "rel-tx" });
 
     await store.create(intent("fresh1", "LOCKED", "2026-12-10T11:00:00Z"));
-    store.setEscrow("fresh1", { mode: "native-hold", escrowAccount: escrow.escrowAccount(), amount: "10.25", assetCode: "XLM", memo: "fresh1", lockTxHash: "lock-tx-3" });
+    await store.setEscrow("fresh1", { mode: "native-hold", escrowAccount: escrow.escrowAccount(), amount: "10.25", assetCode: "XLM", memo: "fresh1", lockTxHash: "lock-tx-3" });
 
     const r1 = await expireIntents({ store, escrow, now, payerRefundTo: payer });
     expect(r1.refunded).toEqual(["exp1"]);

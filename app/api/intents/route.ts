@@ -48,5 +48,6 @@ export async function POST(req: Request) {
 
 /** GET /api/intents — list stored intents (demo ledger). */
 export async function GET() {
+  await intentStore.hydrate();
   return NextResponse.json({ intents: intentStore.list().map((s) => s.intent) });
 }

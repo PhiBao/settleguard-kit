@@ -18,6 +18,7 @@ function loadFromDisk(intentId: string): ProofBundle | null {
 
 export default async function VerifyPage({ params }: { params: Promise<{ intentId: string }> }) {
   const { intentId } = await params;
+  await intentStore.hydrate();
   const stored = intentStore.get(intentId);
   const bundle: ProofBundle | null = stored ? buildBundle(stored) : loadFromDisk(intentId);
 

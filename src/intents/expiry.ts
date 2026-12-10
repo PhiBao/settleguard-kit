@@ -12,6 +12,7 @@ export async function expireIntents(opts: {
   now?: Date;
   payerRefundTo: string;
 }): Promise<{ checked: number; refunded: string[]; skippedSettled: number; errors: { intentId: string; error: string }[] }> {
+  await opts.store.hydrate();
   const now = (opts.now ?? new Date()).getTime();
   const refunded: string[] = [];
   const errors: { intentId: string; error: string }[] = [];
@@ -28,7 +29,7 @@ export async function expireIntents(opts: {
     }
     try {
       const next = await opts.escrow.refund(stored.escrow, opts.payerRefundTo);
-      opts.store.setEscrow(intent.id, next);
+      await opts.store.setEscrow(intent.id, next);
       await opts.store.updateIntent({
         ...intent, state: "REFUNDED", holdReason: undefined,
         updatedAt: new Date().toISOString(),
