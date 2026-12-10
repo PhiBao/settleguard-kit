@@ -4,6 +4,8 @@
  * (expect 401) and records BLOCKED evidence. Never fabricates a contract/tx.
  * Run: pnpm spike:escrow
  */
+import { loadEnvLocal } from "./load-env";
+loadEnvLocal();
 import { Keypair } from "@stellar/stellar-sdk";
 import { TrustlessClient, TrustlessNotConfiguredError } from "../src/escrow/client";
 

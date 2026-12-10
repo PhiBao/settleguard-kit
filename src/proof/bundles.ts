@@ -51,7 +51,7 @@ export function verifyBundleShape(bundle: ProofBundle): LegCheck[] {
     status: recomputed === bundleHash ? "VERIFIED" : "TAMPERED",
     detail: recomputed === bundleHash ? `sha256 matches (${bundleHash.slice(0, 12)}…)` : `hash mismatch recomputed=${recomputed.slice(0, 12)}… stored=${bundleHash.slice(0, 12)}…`,
   });
-  checks.push({ leg: "quote", status: bundle.quote?.quoteId ? "PRESENT_UNVERIFIED" : "MISSING", detail: bundle.quote?.quoteId ? `Gaian quoteId=${bundle.quote.quoteId} (sandbox check needs keys)` : "no Gaian quote recorded" });
+  checks.push({ leg: "quote", status: bundle.quote?.quoteId ? "PRESENT_UNVERIFIED" : "MISSING", detail: bundle.quote?.quoteId ? `Gaian quoteId=${bundle.quote.quoteId} orderId=${bundle.quote.orderId ?? "-"} status=${bundle.quote.orderStatusLabel ?? "-"}` : "no Gaian quote recorded" });
   checks.push({ leg: "escrow-lock", status: bundle.escrow?.lockTxHash ? "PRESENT_UNVERIFIED" : "MISSING", detail: bundle.escrow?.lockTxHash ? `${bundle.escrow.mode} lock tx=${bundle.escrow.lockTxHash} (verify script checks Horizon)` : "no escrow lock tx" });
   if (bundle.escrow?.refundTxHash || bundle.escrow?.releaseTxHash) {
     checks.push({ leg: "escrow-terminal", status: "PRESENT_UNVERIFIED", detail: `release=${bundle.escrow.releaseTxHash ?? "-"} refund=${bundle.escrow.refundTxHash ?? "-"}` });

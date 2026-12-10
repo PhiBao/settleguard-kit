@@ -4,6 +4,8 @@
  * lastprice() for each returned asset. Read-only simulation; no funds move.
  * Run: pnpm spike:reflector
  */
+import { loadEnvLocal } from "./load-env";
+loadEnvLocal();
 import { xdr } from "@stellar/stellar-sdk";
 import { readAssets, readLastPriceByScVal, stalenessVerdict, REFLECTOR_PULSE_USD_MAINNET, REFLECTOR_BEAM_TESTNET, MAINNET_PASSPHRASE } from "../src/reflector/client";
 

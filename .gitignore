@@ -12,3 +12,6 @@ coverage/
 test-results/
 playwright-report/
 *.tsbuildinfo
+.vercel
+.dev.vars
+.wrangler/

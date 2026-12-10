@@ -11,6 +11,7 @@ const Body = z.object({
   bankCode: z.string().optional(),
   bankCountry: z.string().min(2).max(2).optional(),
   bankName: z.string().optional(),
+  skipGaianSettlement: z.boolean().optional(),
   amountFiat: z.number().positive(),
   fiatCurrency: z.string().min(2).max(8).default("VND"),
   idempotencyKey: z.string().min(1),
@@ -23,13 +24,13 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: { code: "VALIDATION", message: parsed.error.issues.map((i) => i.message).join("; ") } }, { status: 400 });
   }
-  const { qrString, bankAccount, bankCode, bankCountry, bankName, amountFiat, fiatCurrency, idempotencyKey, ttlSeconds } = parsed.data;
+  const { qrString, bankAccount, bankCode, bankCountry, bankName, skipGaianSettlement, amountFiat, fiatCurrency, idempotencyKey, ttlSeconds } = parsed.data;
   if (!qrString && !bankAccount) {
     return NextResponse.json({ error: { code: "VALIDATION", message: "qrString or bankAccount required" } }, { status: 400 });
   }
   try {
     const stored = await intentService.createGuardedIntent({
-      qrString, bankAccount, bankCode, bankCountry, bankName, amountFiat, fiatCurrency, idempotencyKey, ttlSeconds,
+      qrString, bankAccount, bankCode, bankCountry, bankName, skipGaianSettlement, amountFiat, fiatCurrency, idempotencyKey, ttlSeconds,
     });
     return NextResponse.json({
       intent: stored.intent,

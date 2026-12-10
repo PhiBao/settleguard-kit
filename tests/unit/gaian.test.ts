@@ -38,10 +38,10 @@ describe("gaian webhook signature", () => {
 
     const ok1 = await POST(whReq("del-ok-1", body, ts, sign(ts, body)));
     expect(ok1.status).toBe(200);
-    const j1 = await ok1.json(); expect(j1.duplicate).toBe(false);
+    const j1 = (await ok1.json()) as { duplicate: boolean }; expect(j1.duplicate).toBe(false);
 
     const ok2 = await POST(whReq("del-ok-1", body, ts, sign(ts, body)));
-    const j2 = await ok2.json(); expect(j2.duplicate).toBe(true);
+    const j2 = (await ok2.json()) as { duplicate: boolean }; expect(j2.duplicate).toBe(true);
     expect(intentStore.getWebhook("del-ok-1")?.applied).toBeDefined();
   });
 

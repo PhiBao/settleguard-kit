@@ -7,6 +7,9 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { loadEnvLocal } from "./load-env";
+loadEnvLocal();
+import { GaianClient } from "../src/gaian/client";
 import { verifyBundleShape } from "../src/proof/bundles";
 import type { ProofBundle } from "../src/intents/contracts";
 
@@ -26,6 +29,18 @@ async function main() {
   for (const f of files) {
     const bundle = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as ProofBundle;
     const checks = await Promise.all(verifyBundleShape(bundle).map(async (c) => {
+      if (c.leg === "quote" && bundle.quote?.orderId) {
+        const client = new GaianClient();
+        if (client.isConfigured()) {
+          try {
+            const res = await client.getOrderStatus(bundle.quote.orderId);
+            const status = Number((res.data as Record<string, unknown> | undefined)?.status);
+            return { ...c, status: status === 10 ? ("VERIFIED" as const) : ("PRESENT_UNVERIFIED" as const), detail: `${c.detail} gaian status=${status}` };
+          } catch (e) {
+            return { ...c, detail: `${c.detail} recheck-failed=${e instanceof Error ? e.message.slice(0, 80) : "error"}` };
+          }
+        }
+      }
       if (c.leg === "escrow-lock" && bundle.escrow?.lockTxHash) {
         const found = await txExists(bundle.escrow.lockTxHash).catch(() => false);
         return { ...c, status: found ? ("VERIFIED" as const) : ("MISSING" as const), detail: `${c.detail} horizon=${found ? "found" : "NOT FOUND"}` };

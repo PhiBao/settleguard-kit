@@ -27,6 +27,8 @@ export interface CreateIntentInput {
   idempotencyKey: string;
   ttlSeconds?: number;
   demoReleasePath?: boolean;
+  /** Demo-only: lock funds but intentionally skip Gaian settlement to prove expiry refund. */
+  skipGaianSettlement?: boolean;
   payee?: string; // merchant G... receiving escrow release on settle
 }
 
@@ -41,6 +43,7 @@ export class IntentService {
     const now = new Date();
     const ttl = input.ttlSeconds ?? Number(process.env.DEMO_TTL_SECONDS ?? 120);
     const fixtures: string[] = [];
+    if (input.skipGaianSettlement) fixtures.push("demo-skip-gaian-settlement-expiry-path");
     if (input.qrString === VIETQR_SANDBOX) fixtures.push("sandbox-vietqr-prefill");
     if (ttl < 3600) fixtures.push(`demo-ttl-${ttl}s`);
     if (this.escrow.mode() === "native-hold") fixtures.push("native-hold-xlm-demo-asset");
@@ -50,7 +53,7 @@ export class IntentService {
       // no env secret; if friendbot fails, surface it (do not fake funding).
       throw new Error("FUNDER_UNAVAILABLE cannot create guarded intent without a funded demo payer");
     });
-    void _funderSecret;
+    const funderSecret = _funderSecret;
 
     const intent: SettlementIntent = {
       id: `intent_${crypto.randomUUID().slice(0, 12)}`,
@@ -83,19 +86,26 @@ export class IntentService {
       return this.store.get(intent.id)!;
     }
 
-    // 2) Gaian leg (real when configured).
-    if (this.gateway.isConfigured() && input.qrString) {
-      const quote = await this.gateway.createQuote({
-        qrString: input.qrString, amount: input.amountFiat, chainId: 148,
-        settlementCurrency: "USDC", fromAddress: funderPublic,
-      });
-      this.store.setQuote(intent.id, quote);
+    // 2) Gaian leg (REAL sandbox settlement when configured).
+    let gaianCompleted = false;
+    let gaianFailure: string | undefined;
+    if (input.skipGaianSettlement) gaianFailure = "GAIAN_SETTLEMENT_SKIPPED_DEMO_EXPIRY";
+    if (!input.skipGaianSettlement && this.gateway.isConfigured() && input.qrString && !input.bankAccount) {
+      try {
+        const { gaianSettlement } = await import("@/gaian/settlement");
+        const userId = await gaianSettlement.ensureUser(funderPublic);
+        const quote = await gaianSettlement.createQuote(input.qrString, input.amountFiat, funderPublic, userId);
+        this.store.setQuote(intent.id, quote);
+      } catch (e) {
+        gaianFailure = `GAIAN_QUOTE_FAILED: ${e instanceof Error ? e.message : String(e)}`;
+      }
     }
 
     // 2b) Bank leg (Gaian Direct, production-only): verify account, then direct quote.
     // Same IntentEngine/state machine downstream — two paths, one engine.
     if (this.gateway.isConfigured() && input.bankAccount) {
-      const { GaianBank } = await import("@/gaian/bank");
+      try {
+        const { GaianBank } = await import("@/gaian/bank");
       const bank = new GaianBank(this.gateway.client);
       const { verified, quote } = await bank.verifyThenQuote({
         accountNumber: input.bankAccount,
@@ -104,9 +114,13 @@ export class IntentService {
         country: input.bankCountry ?? input.fiatCurrency ?? "VN",
         chainId: 148, settlementCurrency: "USDC", fromAddress: funderPublic,
       });
-      this.store.setQuote(intent.id, quote);
-      const withName = { ...this.store.get(intent.id)!.intent, beneficiaryName: verified.accountName ?? undefined };
-      await this.store.updateIntent(withName);
+        this.store.setQuote(intent.id, quote);
+        const withName = { ...this.store.get(intent.id)!.intent, beneficiaryName: verified.accountName ?? undefined };
+        await this.store.updateIntent(withName);
+      } catch (e) {
+        // Direct Bank Transfer is production-only; sandbox keys cannot exercise it.
+        gaianFailure = `GAIAN_BANK_DIRECT_UNAVAILABLE: ${e instanceof Error ? e.message : String(e)}`;
+      }
     }
 
     // 3) Escrow lock (real tx). Demo lock amount: 10 XLM native / quoted USDC amount when Gaian quoted.
@@ -118,22 +132,37 @@ export class IntentService {
     let cur = transitionIntent(current.intent, "LOCKED", { escrowLocked: true });
     cur = await this.store.updateIntent(cur).then((s) => s.intent);
 
-    // 4) Gaian order+verify when configured.
-    if (this.gateway.isConfigured() && quoteNow) {
+    // 4) Gaian order + real on-chain payment + verify + poll (when configured).
+    if (this.gateway.isConfigured() && quoteNow && !input.bankAccount && !gaianFailure) {
       cur = transitionIntent(cur, "VERIFYING", {});
       cur = (await this.store.updateIntent(cur)).intent;
-      const order = await this.gateway.placeOrder(quoteNow.quoteId).catch(() => null);
-      if (order) {
-        this.store.setQuote(intent.id, { ...quoteNow, ...order, quoteId: quoteNow.quoteId });
+      try {
+        const { gaianSettlement } = await import("@/gaian/settlement");
+        const exec = await gaianSettlement.payAndVerify(quoteNow, funderSecret);
+        this.store.setQuote(intent.id, exec.quote);
+        gaianCompleted = exec.terminalStatus === 10;
+      } catch (e) {
+        gaianFailure = `GAIAN_SETTLEMENT_FAILED: ${e instanceof Error ? e.message : String(e)}`;
       }
-      // Signing Gaian's encodedTransaction needs the funder secret + Horizon
-      // submit; exercised when keys exist. Without a completed verify we hold.
     }
 
     // 5) Settle or hold.
-    if (input.demoReleasePath) {
-      // Seed-only escrow-release demonstration. Fiat leg NOT executed without
-      // Gaian keys; bundle fixtures + holdReason disclose this loudly.
+    if (gaianCompleted) {
+      // Real fiat settlement completed on Gaian sandbox; release escrow to merchant.
+      const payee = input.payee ?? funderPublic;
+      cur = transitionIntent(cur, "SETTLING", { rateVerdict: "FRESH" });
+      cur = (await this.store.updateIntent(cur)).intent;
+      const released = await this.escrow.release(escrowLock, payee);
+      this.store.setEscrow(intent.id, released);
+      cur = transitionIntent(cur, "SETTLED", { rateVerdict: "FRESH" });
+      cur = (await this.store.updateIntent(cur)).intent;
+      const done = this.store.get(intent.id)!;
+      done.fixtures = fixtures;
+      return done;
+    }
+
+    if (input.demoReleasePath && !this.gateway.isConfigured()) {
+      // Seed-only escrow-release demonstration WITHOUT Gaian keys: fiat leg not executed, labeled.
       const payee = input.payee ?? funderPublic;
       cur = transitionIntent(cur, "VERIFYING", {});
       cur = (await this.store.updateIntent(cur)).intent;
@@ -149,9 +178,10 @@ export class IntentService {
       return s2;
     }
 
-    // Default path without completed Gaian settlement: HELD, funds remain
-    // locked and auto-refund at expiry (money-back guarantee).
-    const held = transitionIntent(cur, "HELD", { holdReason: "GAIAN_NOT_CONFIGURED" });
+    // Default path: HELD with exact cause, funds remain locked and auto-refund at expiry.
+    const held = transitionIntent(cur, "HELD", {
+      holdReason: gaianFailure ?? "GAIAN_NOT_CONFIGURED",
+    });
     await this.store.updateIntent(held);
     const s3 = this.store.get(intent.id)!;
     s3.fixtures = fixtures;

@@ -4,6 +4,8 @@
  * (endpoint reachability probe with dummy signing) instead of faking success.
  * Run: pnpm spike:gaian
  */
+import { loadEnvLocal } from "./load-env";
+loadEnvLocal();
 import { GaianClient, VIETQR_SANDBOX } from "../src/gaian/client";
 
 async function main() {
@@ -28,8 +30,15 @@ async function main() {
   console.log(JSON.stringify({ step: "parseQr", httpStatus: parsed.httpStatus, success: parsed.success, data: parsed.data, error: parsed.error }));
   if (!parsed.success) { console.log(JSON.stringify({ result: "FAIL_PARSE_QR" })); process.exit(1); }
 
+  // Gaian requires exactly one identity field (walletAddress/userId/email).
+  // Use the demo Stellar funder G... address as both identity and payer.
+  const funderSecret = process.env.DEMO_FUNDER_SECRET;
+  if (!funderSecret) { console.log(JSON.stringify({ result: "BLOCKED_NO_FUNDER", note: "DEMO_FUNDER_SECRET required for Gaian identity/fromAddress" })); process.exit(1); }
+  const { Keypair } = await import("@stellar/stellar-sdk");
+  const funder = Keypair.fromSecret(funderSecret).publicKey();
   const quote = await client.createQuote({
     qrString: VIETQR_SANDBOX, amount: 250000, chainId: 148, settlementCurrency: "USDC",
+    walletAddress: funder, fromAddress: funder,
   });
   console.log(JSON.stringify({ step: "createQuote", httpStatus: quote.httpStatus, success: quote.success, data: quote.data, error: quote.error }));
   if (!quote.success) { console.log(JSON.stringify({ result: "FAIL_QUOTE" })); process.exit(1); }

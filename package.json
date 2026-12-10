@@ -23,7 +23,7 @@
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
     "drizzle-orm": "^0.45.4",
-    "next": "15.3.4",
+    "next": "15.5.29",
     "pg": "^8.23.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",
@@ -38,6 +38,7 @@
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "eslint": "^9.29.0",
+    "eslint-config-next": "15.5.29",
     "postcss": "^8.5.0",
     "tailwindcss": "^4.1.11",
     "tsx": "^4.20.0",

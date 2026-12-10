@@ -141,6 +141,26 @@ export class GaianClient {
   }) {
     return this.call("POST", "/api/v2/quote/direct", body as unknown as Record<string, unknown>);
   }
+
+  /** POST /api/v2/users — service-generated userId (no body). */
+  createUser() {
+    return this.call("POST", "/api/v2/users");
+  }
+
+  /** POST /api/v2/users/{id}/wallets — link an on-chain address to the user. */
+  createUserWallet(userId: string, address: string, chain = "stellar") {
+    return this.call("POST", `/api/v2/users/${encodeURIComponent(userId)}/wallets`, { address, chain });
+  }
+
+  /** POST /api/v2/users/{id}/kyc — submit sandbox KYC (synthetic demo identity only). */
+  submitKyc(userId: string, body: Record<string, unknown>) {
+    return this.call("POST", `/api/v2/users/${encodeURIComponent(userId)}/kyc`, body);
+  }
+
+  /** GET /api/v2/users/{id}/markets — check VN market access before quoting. */
+  getUserMarkets(userId: string) {
+    return this.call("GET", `/api/v2/users/${encodeURIComponent(userId)}/markets`);
+  }
 }
 
 export const VIETQR_SANDBOX =

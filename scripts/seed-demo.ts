@@ -19,14 +19,7 @@ import { buildBundle } from "../src/proof/bundles";
 import { VIETQR_SANDBOX } from "../src/gaian/client";
 import { GaianGateway } from "../src/gaian/gateway";
 
-function loadEnvLocal() {
-  const p = path.join(process.cwd(), ".env.local");
-  if (!fs.existsSync(p)) return;
-  for (const line of fs.readFileSync(p, "utf8").split("\n")) {
-    const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
-  }
-}
+import { loadEnvLocal } from "./load-env";
 
 function persistSecrets(secrets: Record<string, string>) {
   const p = path.join(process.cwd(), ".env.local");
@@ -80,6 +73,7 @@ async function main() {
   // Flow B: expiry refund
   const b = await service.createGuardedIntent({
     qrString: VIETQR_SANDBOX, amountFiat: 250000, idempotencyKey: `seed-refund-${stamp}`, ttlSeconds: 5,
+    skipGaianSettlement: true, // demo-only: prove escrow money-back without a fiat leg
   });
   console.log(JSON.stringify({ flow: "B-created", intentId: b.intent.id, state: b.intent.state, lockTx: b.escrow?.lockTxHash, expiresAt: b.intent.intentExpiresAt }));
   const funderPub = Keypair.fromSecret(process.env.DEMO_FUNDER_SECRET!).publicKey();

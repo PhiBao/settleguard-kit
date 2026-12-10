@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/wrangler.jsonc",
+  "name": "settleguard-expiry",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-10",
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "observability": { "enabled": true }
+}

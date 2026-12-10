@@ -3,6 +3,8 @@
  * probe against the real API (expect 401) + recorded KEEP/DROP decision.
  * Run: pnpm spike:fystack
  */
+import { loadEnvLocal } from "./load-env";
+loadEnvLocal();
 import { FystackClient } from "../src/custody/client";
 
 async function main() {
