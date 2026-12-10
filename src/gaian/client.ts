@@ -59,7 +59,7 @@ export class GaianClient {
   constructor(opts?: { baseUrl?: string; apiKey?: string; secret?: string; fetchFn?: typeof fetch }) {
     this.baseUrl = (opts?.baseUrl ?? process.env.GAIAN_BASE_URL ?? "https://sandbox.gaian.network").replace(/\/$/, "");
     this.apiKey = opts?.apiKey ?? process.env.GAIAN_API_KEY ?? "";
-    this.secret = opts?.secret ?? process.env.GAIAN_HMAC_SECRET ?? "";
+    this.secret = opts?.secret ?? process.env.GAIAN_HMAC_SECRET ?? process.env.GAIAN_API_SECRET ?? "";
     this.fetchFn = opts?.fetchFn ?? fetch;
   }
 
