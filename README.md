@@ -91,6 +91,17 @@ npx wrangler deploy            # expiry cron worker
 
 Env names only in `.env.example`. Spikes: `pnpm spike:gaian | spike:escrow | spike:reflector | spike:fystack`.
 
+### Use the kit (Open / Builder Tools)
+
+The Gaian orchestration ships as a consumable package — [`packages/gaian-kit`](packages/gaian-kit/README.md), released as **v0.1.0** on GitHub ([release](https://github.com/PhiBao/settleguard-kit/releases/tag/v0.1.0)):
+
+```bash
+npm install https://github.com/PhiBao/settleguard-kit/releases/download/v0.1.0/settleguard-gaian-kit-0.1.0.tgz
+# or: npm install github:PhiBao/settleguard-kit#v0.1.0
+```
+
+Then set `GAIAN_BASE_URL=https://sandbox.gaian.network` + `GAIAN_API_KEY`/`GAIAN_API_SECRET` server-side and call `ensureUser → createQuote → placeOrderForQuote → payExistingOrder` (5-line quickstart in the kit README). TypeScript source package (transpile via Next/tsx/bundler) — MIT.
+
 ## Demo
 
 Live app → **Create guarded intent** (real settlement, ~30–50s) → `/verify/intent_930626b8-61e` (SETTLED) → `/verify/intent_2dd31696-d65` (REFUNDED) → `pnpm verify:proof`. Script: `docs/demo-checklist.md`.

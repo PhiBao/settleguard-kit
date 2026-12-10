@@ -16,5 +16,17 @@
   "peerDependencies": {
     "@stellar/stellar-sdk": "^17.0.0"
   },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PhiBao/settleguard-kit.git",
+    "directory": "packages/gaian-kit"
+  },
+  "homepage": "https://github.com/PhiBao/settleguard-kit#readme",
+  "bugs": "https://github.com/PhiBao/settleguard-kit/issues",
+  "keywords": ["stellar", "soroban", "gaian", "settlement", "escrow"],
   "license": "MIT"
 }
