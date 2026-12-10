@@ -1,4 +1,4 @@
-import { Asset, Account, Keypair, Memo, Networks, Operation, TransactionBuilder, Horizon } from "@stellar/stellar-sdk";
+import { Asset, Keypair, Memo, Networks, Operation, TransactionBuilder, Horizon } from "@stellar/stellar-sdk";
 import { TrustlessClient, signXdrExactly } from "./client";
 import type { EscrowLock, SettlementIntent } from "@/intents/contracts";
 
