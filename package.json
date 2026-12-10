@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
+    "drizzle-orm": "^0.45.4",
     "next": "15.3.4",
     "pg": "^8.23.1",
     "react": "19.1.0",
