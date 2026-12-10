@@ -33,3 +33,12 @@ Evidence key: PASS = verified this session · FAIL = not met · NEEDS-ME = found
 1. Gaian fiat settlement + Trustless USDC escrow: implemented, key-gated (spike docs). Seeded SETTLED = escrow release only, labeled on-bundle.
 2. In-memory store process-local; Postgres mirror best-effort. Fresh process ledger falls back to disk bundles (by design).
 3. Public deploy + GitHub push + Passport linking pending founder (above).
+
+## T24 final run log (2026-12-10)
+- `pnpm build` PASS · `pnpm lint` PASS · `pnpm typecheck` PASS
+- `pnpm test` PASS — 42 passed, 2 skipped (live Reflector gated; DB integration gated on DATABASE_URL)
+- `pnpm test:e2e` PASS — 2 passed (home form; seeded SETTLED/REFUNDED verify pages render live tx links)
+- `pnpm verify:proof` PASS — 2 bundles, hashes match, all claimed txs Horizon-found
+- Secret scan over full git history: 0 matches (Stellar secret pattern + sk-/gaian_secret/PRIVATE KEY)
+- Rehearsal (T23): create-intent 201 in ~9s with real lock tx; cron guard 401 without secret; explorer tx HTTP 200
+- Extra commit note: `T17-fix` (f5f42e0) annotates a test double's return types — recorded here, not hidden.
