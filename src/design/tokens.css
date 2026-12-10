@@ -1,0 +1,23 @@
+/* SettleGuard design tokens — source of truth: build/DESIGN.md */
+:root {
+  --paper: #F7F4EC;
+  --paper-raised: #FFFEFA;
+  --ink: #1A232B;
+  --ink-soft: #4A5A66;
+  --rule: #CFC7B8;
+  --rule-strong: #8C857A;
+  --locked: #8A6D1B;
+  --locked-bg: #F7EDC9;
+  --settled: #2F6B4F;
+  --settled-bg: #E2EFE7;
+  --refunded: #A6323C;
+  --refunded-bg: #F7E3E3;
+  --proof: #2C5F7C;
+  --proof-bg: #E3EDF4;
+  --radius-doc: 2px;
+  --radius-control: 4px;
+  --ease: cubic-bezier(.2,.8,.2,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
