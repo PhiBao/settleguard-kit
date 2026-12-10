@@ -3,6 +3,7 @@ import * as path from "node:path";
 import Link from "next/link";
 import { intentStore } from "@/intents/store";
 import { buildBundle, verifyBundleShape } from "@/proof/bundles";
+import { GaianClient } from "@/gaian/client";
 import type { ProofBundle } from "@/intents/contracts";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,40 @@ function loadFromDisk(intentId: string): ProofBundle | null {
   } catch {
     return null;
   }
+}
+
+/** Live re-check at render: Gaian order status + Horizon tx existence (fail-open label, never blocks page). */
+async function liveChecks(bundle: ProofBundle): Promise<{ leg: string; result: string }[]> {
+  const out: { leg: string; result: string }[] = [];
+  const client = new GaianClient();
+  if (bundle.quote?.orderId && client.isConfigured()) {
+    try {
+      const res = await client.getOrderStatus(bundle.quote.orderId);
+      const st = (res.data as Record<string, unknown> | undefined)?.status;
+      const label = (res.data as Record<string, unknown> | undefined)?.statusLabel;
+      out.push({ leg: "gaian-order-live", result: `status ${st} (${label ?? "-"}) fetched just now` });
+    } catch (e) {
+      out.push({ leg: "gaian-order-live", result: `unavailable: ${e instanceof Error ? e.message.slice(0, 80) : "error"}` });
+    }
+  } else if (bundle.quote?.orderId) {
+    out.push({ leg: "gaian-order-live", result: "Gaian keys not configured on this deployment; showing bundle-recorded status" });
+  }
+  const txs: [string, string | undefined][] = [
+    ["escrow-lock", bundle.escrow?.lockTxHash],
+    ["escrow-release", bundle.escrow?.releaseTxHash],
+    ["escrow-refund", bundle.escrow?.refundTxHash],
+    ["gaian-payout", bundle.quote?.transactionHash],
+  ];
+  for (const [leg, hash] of txs) {
+    if (!hash) continue;
+    try {
+      const res = await fetch(`https://horizon-testnet.stellar.org/transactions/${encodeURIComponent(hash)}`, { signal: AbortSignal.timeout(6000) });
+      out.push({ leg: `${leg}-horizon`, result: res.ok ? "found on Horizon testnet just now" : `HTTP ${res.status} (not found)` });
+    } catch (e) {
+      out.push({ leg: `${leg}-horizon`, result: `lookup failed: ${e instanceof Error ? e.message.slice(0, 60) : "error"}` });
+    }
+  }
+  return out;
 }
 
 export default async function VerifyPage({ params }: { params: Promise<{ intentId: string }> }) {
@@ -33,6 +68,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ intentI
   }
 
   const checks = verifyBundleShape(bundle);
+  const live = await liveChecks(bundle);
   const txLink = (hash?: string) => (hash ? `https://stellar.expert/explorer/testnet/tx/${hash}` : undefined);
 
   return (
@@ -49,6 +85,15 @@ export default async function VerifyPage({ params }: { params: Promise<{ intentI
         <p style={{ border: "1px solid var(--rule)", padding: "8px 12px", background: "var(--locked-bg)" }}>
           <strong>Disclosed demo fixtures:</strong> {bundle.fixtures.join(", ")}
         </p>
+      )}
+
+      <h2 style={{ fontSize: 16 }}>Live re-check (just now)</h2>
+      {live.length === 0 ? (
+        <p className="mono" style={{ fontSize: 12 }}>No live legs recorded for this bundle yet.</p>
+      ) : (
+        <ul className="mono" style={{ fontSize: 12 }}>
+          {live.map((c) => <li key={c.leg}><strong>{c.leg}</strong>: {c.result}</li>)}
+        </ul>
       )}
 
       <h2 style={{ fontSize: 16 }}>Legs</h2>
