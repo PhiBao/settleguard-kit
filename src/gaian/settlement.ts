@@ -44,7 +44,11 @@ export class GaianSettlement {
     const markets = async (id: string) => (await this.client.getUserMarkets(id)).data as { markets?: Record<string, { status?: string }> } | undefined;
     if (cached) {
       const m = await markets(cached);
-      if (m?.markets?.VN?.status === "APPROVED") return cached;
+      if (m?.markets?.VN?.status === "APPROVED") {
+        // Link the current payer wallet too (e.g. escrow account); 409 = already linked.
+        await this.client.createUserWallet(cached, funderPublic, "stellar").catch(() => undefined);
+        return cached;
+      }
     }
     const created = await this.client.createUser();
     const userId = (created.data as { userId?: string } | undefined)?.userId;
@@ -75,42 +79,58 @@ export class GaianSettlement {
     return toQuoteReceipt(res.data as Record<string, unknown>, res.httpStatus, res.requestId);
   }
 
-  /** Place order, pay on Stellar testnet, verify and poll to terminal. */
-  async payAndVerify(quote: QuoteReceipt, funderSecret: string): Promise<SettlementExecution> {
-    const funder = Keypair.fromSecret(funderSecret).publicKey();
+  /** Place an order from a quote; returns the unsigned Stellar XDR + deposit/memo/sendMax. */
+  async placeOrderForQuote(quote: QuoteReceipt): Promise<{ orderId: string; encodedTransaction: string; depositAddress?: string; memo?: string; sendMax?: string }> {
     const placed = await this.client.placeOrder({ quoteId: quote.quoteId, sourceAsset: "XLM" });
     if (!placed.success || !placed.data) throw new Error(`Gaian placeOrder failed (${placed.httpStatus}): ${placed.error?.code ?? ""} ${placed.error?.message ?? ""}`);
     const d = placed.data as Record<string, unknown>;
     const orderId = String(d.orderId ?? "");
-    const encoded = String(d.encodedTransaction ?? "");
-    if (!orderId || !encoded) throw new Error("Gaian order missing encodedTransaction");
+    const encodedTransaction = String(d.encodedTransaction ?? "");
+    if (!orderId || !encodedTransaction) throw new Error("Gaian order missing encodedTransaction");
+    return {
+      orderId, encodedTransaction,
+      depositAddress: typeof d.depositAddress === "string" ? d.depositAddress : undefined,
+      memo: typeof d.memo === "string" ? d.memo : undefined,
+      sendMax: d.sendMax != null ? String(d.sendMax) : undefined,
+    };
+  }
 
-    // Sign exactly as returned (no re-preparation); submit via Horizon testnet.
-    const tx = TransactionBuilder.fromXDR(encoded, "Test SDF Network ; September 2015") as Transaction;
-    tx.sign(Keypair.fromSecret(funderSecret));
+  /** Sign the order's XDR exactly as returned, submit to Horizon testnet, verify + poll to terminal. */
+  async payExistingOrder(
+    quote: QuoteReceipt,
+    order: { orderId: string; encodedTransaction: string },
+    signerSecret: string,
+  ): Promise<SettlementExecution> {
+    const tx = TransactionBuilder.fromXDR(order.encodedTransaction, "Test SDF Network ; September 2015") as Transaction;
+    tx.sign(Keypair.fromSecret(signerSecret));
     const server = new Horizon.Server(this.horizonUrl);
     const submitted = await server.submitTransaction(tx);
     const chainTxHash = submitted.hash;
 
     const gw = new GaianGateway(this.client);
-    const verify = await gw.verifyOrder(orderId, chainTxHash);
+    const verify = await gw.verifyOrder(order.orderId, chainTxHash);
     if (verify.kind === "failed") throw new Error(`Gaian verify FAILED: ${verify.reasonCode ?? verify.message}`);
     let statusLabel = verify.kind === "verified" ? "verified" : "pending";
     let terminalStatus = 4;
     for (let i = 0; i < 20; i++) {
-      const poll = await gw.pollStatus(orderId);
+      const poll = await gw.pollStatus(order.orderId);
       terminalStatus = poll.status;
       statusLabel = poll.statusLabel;
       if (poll.terminal) break;
       await new Promise((r) => setTimeout(r, 4000));
     }
     if (terminalStatus !== 10) throw new Error(`Gaian settlement not completed (status=${terminalStatus} ${statusLabel})`);
-    void funder;
     return {
-      quote: { ...quote, orderId, transactionHash: chainTxHash, orderStatusLabel: statusLabel },
-      orderId, verifyStatus: verify.kind === "verified" ? 1 : 0,
+      quote: { ...quote, orderId: order.orderId, transactionHash: chainTxHash, orderStatusLabel: statusLabel },
+      orderId: order.orderId, verifyStatus: verify.kind === "verified" ? 1 : 0,
       terminalStatus, statusLabel, chainTxHash,
     };
+  }
+
+  /** Place order, pay on Stellar testnet, verify and poll to terminal (legacy single-call path). */
+  async payAndVerify(quote: QuoteReceipt, funderSecret: string): Promise<SettlementExecution> {
+    const order = await this.placeOrderForQuote(quote);
+    return this.payExistingOrder(quote, order, funderSecret);
   }
 }
 

@@ -58,6 +58,7 @@ export const QuoteReceiptSchema = z.object({
   httpStatus: z.number().int(),
   depositAddress: z.string().optional(),
   memo: z.string().optional(),
+  sendMax: z.string().optional(), // Stellar XLM orders: max source spend (Gaian live quote + 1%)
   orderStatusLabel: z.string().optional(),
   transactionHash: z.string().optional(),
 });
@@ -75,6 +76,7 @@ export const EscrowLockSchema = z.object({
   lockTxHash: z.string().optional(),
   releaseTxHash: z.string().optional(),
   refundTxHash: z.string().optional(),
+  releaseTo: z.string().optional(), // Gaian deposit address when release IS the payout tx
   lockedAt: z.string().optional(),
   releasedAt: z.string().optional(),
   refundedAt: z.string().optional(),

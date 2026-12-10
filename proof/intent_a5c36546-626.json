@@ -1,0 +1,72 @@
+{
+  "intentId": "intent_a5c36546-626",
+  "bundleHash": "a3ab05b46af145ddc571da99249b473efac2793648e442063b3a235608059a97",
+  "createdAt": "2026-12-10T19:29:18.125Z",
+  "intent": {
+    "id": "intent_a5c36546-626",
+    "kind": "qr",
+    "qrString": "00020101021238600010A00000072701300006970407011697040000000000180208QRIBFTTA53037045802VN63047A5B",
+    "amountFiat": 250000,
+    "fiatCurrency": "VND",
+    "settlementCurrency": "USDC",
+    "chainId": 148,
+    "fromAddress": "GARLECRPALEUR7RAPAOGCEPBT5P3YGARYVQ66NBDTWVI2GLXOK6Y2CKF",
+    "state": "SETTLED",
+    "providerMode": "gaian-sandbox",
+    "idempotencyKey": "seed-settle-1796930923767",
+    "intentExpiresAt": "2026-12-10T20:28:43.767Z",
+    "createdAt": "2026-12-10T19:28:43.767Z",
+    "updatedAt": "2026-12-10T19:29:17.130Z"
+  },
+  "quote": {
+    "quoteId": "4ac2966a-9c16-4411-a2e8-4396da479737",
+    "orderId": "5f7ddf4f-93ca-4327-bd04-13d98cb2199e",
+    "fiatAmount": 250000,
+    "fiatCurrency": "VND",
+    "settlementAmount": "9.8818059",
+    "settlementCurrency": "USDC",
+    "exchangeRate": "25804.9999",
+    "protocolFeeUsd": "0.0000000",
+    "minimumFeeUsd": "0.1937609",
+    "expiresAt": "2026-12-10T19:31:45.422Z",
+    "requestId": "dc24a046-5be9-448a-8a36-b677db3be471",
+    "httpStatus": 200,
+    "depositAddress": "GCE3JK7N6WXBDEHGL3NCNPWAW7CWKFTZRIBQG4BFPHXAS6WIST2PWRUD",
+    "memo": "13d98cb2199e",
+    "sendMax": "4.1652712",
+    "orderStatusLabel": "completed",
+    "transactionHash": "2e2a7da2c77db44e015ae3675c0aafffbd90488f082bf1e6b992716caf3fb76b"
+  },
+  "escrow": {
+    "mode": "native-hold",
+    "escrowAccount": "GCOLMECXDIXIDS3JZACRUONFOBENC43LAAKAQRR7EBOLPD6YDUV3WJXP",
+    "amount": "4.1652712",
+    "assetCode": "XLM",
+    "memo": "intent_a5c36546-626",
+    "lockTxHash": "6977f31e3ff2970222924a205d1e13abd129cdef841bae90d0ad4a41548e891f",
+    "releaseTxHash": "2e2a7da2c77db44e015ae3675c0aafffbd90488f082bf1e6b992716caf3fb76b",
+    "releaseTo": "GCE3JK7N6WXBDEHGL3NCNPWAW7CWKFTZRIBQG4BFPHXAS6WIST2PWRUD",
+    "lockedAt": "2026-12-10T19:28:53.117Z",
+    "releasedAt": "2026-12-10T19:29:16.137Z"
+  },
+  "ratePin": {
+    "contractId": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+    "network": "mainnet-read",
+    "rpcUrl": "https://rpc.lightsail.network/",
+    "assetLabel": "Other:USDC",
+    "priceRaw": "100054603714232",
+    "decimals": 14,
+    "price": 1.00054603714232,
+    "feedTimestamp": 1796930700,
+    "fetchedAt": "2026-12-10T19:28:45.278Z",
+    "verdict": "FRESH",
+    "maxAgeSec": 3600
+  },
+  "fixtures": [
+    "sandbox-vietqr-prefill",
+    "native-hold-xlm-demo-asset",
+    "escrow-funds-gaian-payout-sendmax-lock",
+    "escrow-release-path-demo"
+  ],
+  "staleLegs": []
+}

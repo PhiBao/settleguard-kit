@@ -33,6 +33,7 @@ export function toQuoteReceipt(data: Record<string, unknown>, httpStatus: number
     httpStatus,
     depositAddress: typeof data.depositAddress === "string" ? data.depositAddress : undefined,
     memo: typeof data.memo === "string" ? data.memo : undefined,
+    sendMax: data.sendMax != null ? String(data.sendMax) : undefined,
     orderStatusLabel: typeof data.statusLabel === "string" ? data.statusLabel : undefined,
     transactionHash: typeof data.transactionHash === "string" ? data.transactionHash : undefined,
   };

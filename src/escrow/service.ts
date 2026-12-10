@@ -113,6 +113,11 @@ export class EscrowService {
     return this.escrowPublic;
   }
 
+  /** Server-only signer for the native-hold escrow account. Never serialize into API/proof payloads. */
+  escrowSignerSecret(): string {
+    return this.escrowSecret;
+  }
+
   /** Ensure funder secret exists (generate + friendbot-fund for local demo). */
   async ensureDemoFunder(): Promise<{ secret: string; publicKey: string }> {
     if (!this.funderSecret) {
