@@ -9,9 +9,25 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { loadEnvLocal } from "./load-env";
 loadEnvLocal();
+import { Contract, TransactionBuilder, Account, rpc, scValToNative, nativeToScVal } from "@stellar/stellar-sdk";
 import { GaianClient } from "../src/gaian/client";
 import { verifyBundleShape } from "../src/proof/bundles";
 import type { ProofBundle } from "../src/intents/contracts";
+
+async function guardState(contractId: string, intentId: string, payer: string): Promise<string> {
+  const server = new rpc.Server("https://soroban-testnet.stellar.org");
+  const contract = new Contract(contractId);
+  const source = new Account(payer, "0");
+  const tx = new TransactionBuilder(source, { fee: "100", networkPassphrase: "Test SDF Network ; September 2015" })
+    .addOperation(contract.call("get", nativeToScVal(intentId)))
+    .setTimeout(0)
+    .build();
+  const sim = await server.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim)) throw new Error(`simulation error: ${sim.error}`);
+  const retval = (sim as rpc.Api.SimulateTransactionSuccessResponse).result?.retval;
+  const decoded = retval ? scValToNative(retval) : null;
+  return String((decoded as { state?: unknown } | null)?.state ?? decoded ?? "null");
+}
 
 async function txExists(hash: string): Promise<boolean> {
   const res = await fetch(`https://horizon-testnet.stellar.org/transactions/${encodeURIComponent(hash)}`);
@@ -29,8 +45,7 @@ async function main() {
   for (const f of files) {
     const bundle = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as ProofBundle;
     const checks = await Promise.all(verifyBundleShape(bundle).map(async (c) => {
-      if (c.leg === "quote" && bundle.quote?.orderId) {
-        const client = new GaianClient();
+      if (c.leg === "quote" && bundle.quote?.orderId) {        const client = new GaianClient();
         if (client.isConfigured()) {
           try {
             const res = await client.getOrderStatus(bundle.quote.orderId);
@@ -54,6 +69,17 @@ async function main() {
       }
       return c;
     }));
+    if (bundle.escrow?.guardContractId) {
+      const expected = bundle.intent.state === "SETTLED" ? "Settled" : bundle.intent.state === "REFUNDED" ? "Refunded" : "Locked";
+      try {
+        const state = await guardState(bundle.escrow.guardContractId, bundle.intentId, bundle.intent.fromAddress ?? "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN");
+        checks.push({ leg: "soroban-guard", status: state === expected ? "VERIFIED" : "MISSING", detail: `guard contract ${bundle.escrow.guardContractId.slice(0, 8)}… state=${state} expected=${expected}` });
+        if (state !== expected) failed = true;
+      } catch (e) {
+        checks.push({ leg: "soroban-guard", status: "MISSING", detail: `guard get failed: ${e instanceof Error ? e.message.slice(0, 120) : "error"}` });
+        failed = true;
+      }
+    }
     const tampered = checks.some((c) => c.status === "TAMPERED");
     const missingClaimed = checks.some((c) => c.leg.startsWith("escrow") && c.status === "MISSING" && (bundle.escrow?.lockTxHash || bundle.escrow?.refundTxHash || bundle.escrow?.releaseTxHash));
     if (tampered || missingClaimed) failed = true;

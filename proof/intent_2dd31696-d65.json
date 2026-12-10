@@ -1,0 +1,58 @@
+{
+  "intentId": "intent_2dd31696-d65",
+  "bundleHash": "98b80631d2c5be3396ded7fd10f807f185a940ef56fcceb854f2b335c3484d3e",
+  "createdAt": "2026-12-10T20:23:06.575Z",
+  "intent": {
+    "id": "intent_2dd31696-d65",
+    "kind": "qr",
+    "qrString": "00020101021238600010A00000072701300006970407011697040000000000180208QRIBFTTA53037045802VN63047A5B",
+    "amountFiat": 250000,
+    "fiatCurrency": "VND",
+    "settlementCurrency": "USDC",
+    "chainId": 148,
+    "fromAddress": "GARLECRPALEUR7RAPAOGCEPBT5P3YGARYVQ66NBDTWVI2GLXOK6Y2CKF",
+    "state": "REFUNDED",
+    "providerMode": "gaian-sandbox",
+    "idempotencyKey": "seed-refund-1796934073747",
+    "intentExpiresAt": "2026-12-10T20:22:21.839Z",
+    "createdAt": "2026-12-10T20:22:16.839Z",
+    "updatedAt": "2026-12-10T20:23:05.826Z"
+  },
+  "escrow": {
+    "mode": "trustless",
+    "contractId": "CDXK6R46YLJFORIE4642M4WMR2MBPLSUCC47JNFNZRZ7O46CG5CVNH6U",
+    "engagementId": "intent_2dd31696-d65",
+    "amount": "10",
+    "assetCode": "USDC",
+    "memo": "intent_2dd31696-d65",
+    "lockTxHash": "ee0f8ec2d11c7ac963b7a33c7ff249bd56aba1de36e599395742888ac8ac3d91",
+    "refundTxHash": "7451944793b41b9933920477390bbefb80b6cde2958a9639eeb1b5999ebbccac",
+    "guardContractId": "CAQUUNYWLL4C3I3F74LWKXUIITC35DMIKY652SDD2QI2MUFVYIVE3WQI",
+    "guardRegisterTx": "cb76c2932f9bf91658463a0db3acccd6e17e9eb75b05d7ec1c6070a600485c2f",
+    "guardTerminalTx": "2c2682c6b7852c092155533e66d2beee3762085618bda8f5edc6783447dc918b",
+    "lockedAt": "2026-12-10T20:22:38.527Z",
+    "refundedAt": "2026-12-10T20:22:58.594Z"
+  },
+  "ratePin": {
+    "contractId": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+    "network": "mainnet-read",
+    "rpcUrl": "https://rpc.lightsail.network/",
+    "assetLabel": "Other:USDC",
+    "priceRaw": "100065346825064",
+    "decimals": 14,
+    "price": 1.00065346825064,
+    "feedTimestamp": 1796934000,
+    "fetchedAt": "2026-12-10T20:22:17.723Z",
+    "verdict": "FRESH",
+    "maxAgeSec": 3600
+  },
+  "fixtures": [
+    "demo-skip-gaian-settlement-expiry-path",
+    "sandbox-vietqr-prefill",
+    "demo-ttl-5s",
+    "expiry-refund-forced-clock+60s"
+  ],
+  "staleLegs": [
+    "quote"
+  ]
+}

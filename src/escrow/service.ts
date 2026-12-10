@@ -1,4 +1,5 @@
-import { Asset, Keypair, Memo, Networks, Operation, TransactionBuilder, Horizon } from "@stellar/stellar-sdk";
+import { createHash } from "node:crypto";
+import { Asset, Keypair, Memo, Networks, Operation, Transaction, TransactionBuilder, Horizon, contract as sorobanContract } from "@stellar/stellar-sdk";
 import { TrustlessClient, signXdrExactly, txHashOf } from "./client";
 import type { EscrowLock, SettlementIntent } from "@/intents/contracts";
 
@@ -142,7 +143,7 @@ export class EscrowService {
   async lock(intent: SettlementIntent, amountHuman: string): Promise<EscrowLock> {
     const memo = intent.id;
     if (this.mode() === "trustless" && this.trustless.version() === "v1") {
-      return this.lockTrustlessV1(intent, amountHuman, memo);
+      return this.withGuardRegister(await this.lockTrustlessV1(intent, amountHuman, memo), intent);
     }
     if (this.mode() === "trustless") {
       const funder = this.funderPublicKey();
@@ -166,11 +167,11 @@ export class EscrowService {
       if (fund.status !== 200) throw new Error(`Trustless fund build failed (${fund.status})`);
       const signedFund = signXdrExactly(fund.json.unsignedXdr, this.funderSecret, this.passphrase);
       const sent = await this.trustless.sendTransaction(signedFund);
-      return {
+      return this.withGuardRegister({
         mode: "trustless", contractId: deploy.json.contractId, engagementId: intent.id,
         amount: amountHuman, assetCode: "USDC", memo,
         lockTxHash: sent.json.hash ?? fund.json.txHash, lockedAt: new Date().toISOString(),
-      };
+      }, intent);
     }
     // native-hold: real XLM payment payer -> escrow account, memo-bound.
     const { secret: funderSecret, publicKey: funder } = await this.ensureDemoFunder();
@@ -178,18 +179,18 @@ export class EscrowService {
     const payerSecret = this.funderSecret; // demo payer is the funder wallet
     const to = this.escrowPublic;
     const hash = await this.payments.payXlm({ fromSecret: payerSecret ?? funderSecret, to, amount: amountHuman, memo });
-    return {
+    return this.withGuardRegister({
       mode: "native-hold", escrowAccount: this.escrowPublic,
       amount: amountHuman, assetCode: "XLM", memo,
       lockTxHash: hash, lockedAt: new Date().toISOString(),
-    };
+    }, intent);
   }
 
   async release(escrow: EscrowLock, payee: string): Promise<EscrowLock> {
     if (escrow.releaseTxHash) return escrow; // exactly-once
     if (escrow.refundTxHash) throw new Error("ESCROW_ALREADY_REFUNDED cannot release");
     if (escrow.mode === "trustless" && this.trustless.version() === "v1") {
-      return this.releaseTrustlessV1(escrow);
+      return this.withGuardTerminal(await this.releaseTrustlessV1(escrow), "settle");
     }
     if (escrow.mode === "trustless") {
       const rel = await this.trustless.releaseFunds({
@@ -198,17 +199,17 @@ export class EscrowService {
       if (rel.status !== 200) throw new Error(`Trustless release build failed (${rel.status})`);
       const signed = signXdrExactly(rel.json.unsignedXdr, this.funderSecret, this.passphrase);
       const sent = await this.trustless.sendTransaction(signed);
-      return { ...escrow, releaseTxHash: sent.json.hash ?? rel.json.txHash, releasedAt: new Date().toISOString() };
+      return this.withGuardTerminal({ ...escrow, releaseTxHash: sent.json.hash ?? rel.json.txHash, releasedAt: new Date().toISOString() }, "settle");
     }
     const hash = await this.payments.payXlm({ fromSecret: this.escrowSecret, to: payee, amount: escrow.amount, memo: escrow.memo });
-    return { ...escrow, releaseTxHash: hash, releasedAt: new Date().toISOString() };
+    return this.withGuardTerminal({ ...escrow, releaseTxHash: hash, releasedAt: new Date().toISOString() }, "settle");
   }
 
   async refund(escrow: EscrowLock, payerRefundTo: string): Promise<EscrowLock> {
     if (escrow.refundTxHash) return escrow; // exactly-once
     if (escrow.releaseTxHash) throw new Error("ESCROW_ALREADY_RELEASED cannot refund");
     if (escrow.mode === "trustless" && this.trustless.version() === "v1") {
-      return this.refundTrustlessV1(escrow, payerRefundTo);
+      return this.withGuardTerminal(await this.refundTrustlessV1(escrow, payerRefundTo), "refund");
     }
     if (escrow.mode === "trustless") {
       // Trustless v2 single-release refund = resolve dispute / withdraw path is
@@ -217,7 +218,7 @@ export class EscrowService {
       throw new Error("TRUSTLESS_REFUND_REQUIRES_DISPUTE_FLOW: use dispute/resolve endpoints with resolver keys (not configured in demo)");
     }
     const hash = await this.payments.payXlm({ fromSecret: this.escrowSecret, to: payerRefundTo, amount: escrow.amount, memo: escrow.memo });
-    return { ...escrow, refundTxHash: hash, refundedAt: new Date().toISOString() };
+    return this.withGuardTerminal({ ...escrow, refundTxHash: hash, refundedAt: new Date().toISOString() }, "refund");
   }
 
   // ---- Trustless v1 (dev API, testnet) ----
@@ -312,8 +313,89 @@ export class EscrowService {
     return { ...escrow, refundTxHash: txHashOf(resolved.signedXdr, this.passphrase), refundedAt: new Date().toISOString() };
   }
 
-  /** Expose generated demo funder for intent fromAddress wiring (T15). */
+/** Expose generated demo funder for intent fromAddress wiring (T15). */
   generatedFunder(): { secret: string; publicKey: string } | null {
     return this.funderSecret ? { secret: this.funderSecret, publicKey: this.funderPublicKey() } : null;
+  }
+
+  // ---- Soroban guard registry (optional attestation leg) ----
+
+  guardContractId(): string {
+    return process.env.SETTLEGUARD_CONTRACT_ID ?? "";
+  }
+
+  private amountStroops(human: string): bigint {
+    const [whole, frac = ""] = human.split(".");
+    const padded = (frac + "0000000").slice(0, 7);
+    return BigInt(whole || "0") * 10_000_000n + BigInt(padded || "0");
+  }
+
+  private async invokeGuard(fn: string, namedArgs: Record<string, unknown>): Promise<string> {
+    const contractId = this.guardContractId();
+    const kp = Keypair.fromSecret(this.escrowSignerSecret());
+    const client = await sorobanContract.Client.from({
+      contractId,
+      networkPassphrase: Networks.TESTNET,
+      rpcUrl: "https://soroban-testnet.stellar.org",
+      publicKey: kp.publicKey(),
+      signTransaction: async (xdrString: string, opts?: { networkPassphrase?: string }) => {
+        const t = TransactionBuilder.fromXDR(xdrString, opts?.networkPassphrase ?? Networks.TESTNET) as Transaction;
+        t.sign(kp);
+        return { signedTxXdr: t.toXdr(), signerAddress: kp.publicKey() };
+      },
+      signAuthEntry: async (authEntryB64: string) => ({
+        signedAuthEntry: Buffer.from(kp.sign(createHash("sha256").update(Buffer.from(authEntryB64, "base64")).digest())).toString("base64"),
+        signerAddress: kp.publicKey(),
+      }),
+    } as never);
+    const method = (client as unknown as Record<string, (args: Record<string, unknown>) => Promise<{ signAuthEntries: () => Promise<unknown>; signAndSubmit: () => Promise<{ hash?: string }> }>>)[fn];
+    if (typeof method !== "function") throw new Error(`guard client has no method ${fn}`);
+    const tx = await method(namedArgs);
+    try {
+      await tx.signAuthEntries();
+    } catch (e) {
+      // Admin == invoker (source account): auth is covered by the tx signature,
+      // and SDK17 throws NoUnsignedNonInvokerAuthEntries in that case. Tolerate only that.
+      const msg = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+      if (!/NoUnsignedNonInvoker|NoSignatureNeeded|No unsigned non-invoker|No signature needed/.test(msg)) throw e;
+    }
+    const sendFn = (tx as unknown as { signAndSend?: () => Promise<{ hash?: string }>; signAndSubmit?: () => Promise<{ hash?: string }> }).signAndSend
+      ?? (tx as unknown as { signAndSubmit?: () => Promise<{ hash?: string }> }).signAndSubmit;
+    if (!sendFn) throw new Error(`guard ${fn}: AssembledTransaction has no send method`);
+    const sent = await sendFn.call(tx) as unknown as { hash?: string; sendTransactionResponse?: { hash?: string } };
+    const hash = sent.hash ?? sent.sendTransactionResponse?.hash
+      ?? txHashOf((tx as unknown as { signed?: { toXdr: () => string } }).signed!.toXdr(), Networks.TESTNET);
+    if (!hash) throw new Error(`guard ${fn}: no hash in send response`);
+    return hash;
+  }
+
+  /** Attach register attestation after lock (best-effort: failures recorded, flow continues). */
+  async withGuardRegister(lock: EscrowLock, intent: SettlementIntent): Promise<EscrowLock> {
+    if (!this.guardContractId() || lock.guardRegisterTx) return lock;
+    try {
+      const expiry = Math.floor(new Date(intent.intentExpiresAt).getTime() / 1000);
+      const hash = await this.invokeGuard("register", {
+        intent_id: intent.id,
+        payer: this.funderPublicKey(),
+        amount: this.amountStroops(lock.amount),
+        expiry: BigInt(expiry),
+      });
+      return { ...lock, guardContractId: this.guardContractId(), guardRegisterTx: hash };
+    } catch (e) {
+      const msg = e instanceof Error ? e.message.slice(0, 160) : String(e);
+      return { ...lock, guardContractId: this.guardContractId(), guardError: `register: ${msg}` };
+    }
+  }
+
+  async withGuardTerminal(escrow: EscrowLock, terminal: "settle" | "refund"): Promise<EscrowLock> {
+    if (!this.guardContractId() || escrow.guardTerminalTx) return escrow;
+    try {
+      const intentId = escrow.engagementId ?? escrow.memo ?? "";
+      const hash = await this.invokeGuard(terminal, { intent_id: intentId });
+      return { ...escrow, guardContractId: this.guardContractId(), guardTerminalTx: hash };
+    } catch (e) {
+      const msg = e instanceof Error ? e.message.slice(0, 160) : String(e);
+      return { ...escrow, guardContractId: this.guardContractId(), guardError: `${terminal}: ${msg}` };
+    }
   }
 }

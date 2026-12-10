@@ -77,6 +77,10 @@ export const EscrowLockSchema = z.object({
   releaseTxHash: z.string().optional(),
   refundTxHash: z.string().optional(),
   releaseTo: z.string().optional(), // Gaian deposit address when release IS the payout tx
+  guardContractId: z.string().optional(),
+  guardRegisterTx: z.string().optional(),
+  guardTerminalTx: z.string().optional(),
+  guardError: z.string().optional(),
   lockedAt: z.string().optional(),
   releasedAt: z.string().optional(),
   refundedAt: z.string().optional(),

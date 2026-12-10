@@ -4,6 +4,7 @@ import Link from "next/link";
 import { intentStore } from "@/intents/store";
 import { buildBundle, verifyBundleShape } from "@/proof/bundles";
 import { GaianClient } from "@/gaian/client";
+import { Contract, TransactionBuilder, Account, rpc, scValToNative, nativeToScVal } from "@stellar/stellar-sdk";
 import type { ProofBundle } from "@/intents/contracts";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +47,22 @@ async function liveChecks(bundle: ProofBundle): Promise<{ leg: string; result: s
       out.push({ leg: `${leg}-horizon`, result: res.ok ? "found on Horizon testnet just now" : `HTTP ${res.status} (not found)` });
     } catch (e) {
       out.push({ leg: `${leg}-horizon`, result: `lookup failed: ${e instanceof Error ? e.message.slice(0, 60) : "error"}` });
+    }
+  }
+  if (bundle.escrow?.guardContractId) {
+    try {
+      const server = new rpc.Server("https://soroban-testnet.stellar.org");
+      const contract = new Contract(bundle.escrow.guardContractId);
+      const tx = new TransactionBuilder(new Account(bundle.intent.fromAddress ?? "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN", "0"), { fee: "100", networkPassphrase: "Test SDF Network ; September 2015" })
+        .addOperation(contract.call("get", nativeToScVal(bundle.intentId)))
+        .setTimeout(0)
+        .build();
+      const sim = await server.simulateTransaction(tx);
+      const retval = (sim as rpc.Api.SimulateTransactionSuccessResponse).result?.retval;
+      const decoded = retval ? scValToNative(retval) : null;
+      out.push({ leg: "soroban-guard-live", result: `guard state=${JSON.stringify(decoded)}` });
+    } catch (e) {
+      out.push({ leg: "soroban-guard-live", result: `lookup failed: ${e instanceof Error ? e.message.slice(0, 80) : "error"}` });
     }
   }
   return out;
