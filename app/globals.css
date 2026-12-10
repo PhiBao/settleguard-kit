@@ -1,4 +1,17 @@
 @import "tailwindcss";
 @import "../src/design/tokens.css";
 
-body { margin: 0; font-family: system-ui, sans-serif; background: var(--paper); color: var(--ink); }
+html { color-scheme: light; }
+body {
+  margin: 0;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.mono { font-family: var(--font-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--proof); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
