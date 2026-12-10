@@ -15,8 +15,8 @@ class OkPayments implements PaymentSender {
   async payXlm() { return `fake-tx-${++this.n}`; }
 }
 class ThrowPayments implements PaymentSender {
-  async fundViaFriendbot() { throw new Error("friendbot down (simulated)"); }
-  async payXlm() { throw new Error("horizon down (simulated)"); }
+  async fundViaFriendbot(): Promise<void> { throw new Error("friendbot down (simulated)"); }
+  async payXlm(): Promise<string> { throw new Error("horizon down (simulated)"); }
 }
 
 function baseIntent(over: Partial<SettlementIntent> = {}): SettlementIntent {
