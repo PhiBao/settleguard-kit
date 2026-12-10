@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import crypto from "node:crypto";
 import { intentStore } from "@/intents/store";
 import { EscrowService } from "@/escrow/service";
 import { expireIntents } from "@/intents/expiry";
@@ -14,7 +15,9 @@ export async function GET(req: Request) {
   const auth = req.headers.get("authorization") ?? "";
   const url = new URL(req.url);
   const provided = url.searchParams.get("secret") ?? "";
-  const ok = expected.length > 0 && (auth === `Bearer ${expected}` || provided === expected);
+  const timingSafeEq = (a: string, b: string) =>
+    a.length > 0 && b.length === a.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  const ok = expected.length > 0 && (timingSafeEq(auth, `Bearer ${expected}`) || timingSafeEq(provided, expected));
   if (!ok) {
     return NextResponse.json({ error: "UNAUTHORIZED", message: "Missing/invalid cron secret" }, { status: 401 });
   }

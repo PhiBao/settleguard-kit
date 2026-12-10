@@ -19,7 +19,13 @@ export interface PaymentSender {
 }
 
 export class HorizonPaymentSender implements PaymentSender {
-  constructor(private horizonUrl = process.env.STELLAR_HORIZON_URL ?? "https://horizon-testnet.stellar.org") {}
+  constructor(private horizonUrl = process.env.STELLAR_HORIZON_URL ?? "https://horizon-testnet.stellar.org") {
+    // Security (T17): native demo escrow is testnet-only. Refuse mainnet Horizon
+    // so a misconfigured env can never move demo funds on mainnet.
+    if (!this.horizonUrl.includes("testnet")) {
+      throw new Error(`Refusing non-testnet Horizon URL for demo escrow: ${this.horizonUrl}`);
+    }
+  }
 
   async fundViaFriendbot(publicKey: string): Promise<void> {
     const res = await fetch(`https://friendbot.stellar.org?addr=${encodeURIComponent(publicKey)}`);
