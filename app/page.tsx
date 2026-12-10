@@ -1,12 +1,58 @@
-export default function Home() {
+import Link from "next/link";
+import { intentStore } from "@/intents/store";
+import { IntentStrip, CreateIntentForm } from "@/ui/strips";
+import { LegTimeline } from "@/ui/timeline";
+import { ProofPanel } from "@/ui/proof-panel";
+
+export const dynamic = "force-dynamic";
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ selected?: string }> }) {
+  const { selected } = await searchParams;
+  const all = intentStore.list();
+  const active = (selected && intentStore.get(selected)) || all[0];
+
   return (
-    <main style={{ padding: 24, maxWidth: 900, margin: "0 auto" }}>
-      <h1>SETTLEGUARD KIT</h1>
-      <p>
-        The escrow-guarded QR/bank settlement kit that turns a Gaian quote into
-        traceable fiat with money-back policy.
-      </p>
-      <p>Try it in 60 seconds: open the settlement ledger, create a guarded intent from the sandbox VietQR string, and watch it settle or refund.</p>
+    <main style={{ maxWidth: 1320, margin: "0 auto", padding: "16px 20px 40px" }}>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16, flexWrap: "wrap", borderBottom: "2px solid var(--ink)", paddingBottom: 10 }}>
+        <div>
+          <div style={{ fontWeight: 700, fontSize: 22, letterSpacing: ".04em" }}>SETTLEGUARD <span className="mono" style={{ fontSize: 14, color: "var(--locked)" }}>KIT</span></div>
+          <div style={{ color: "var(--ink-soft)", fontSize: 13 }}>Escrow-guarded QR/bank settlement — Gaian quote → escrow lock → traceable fiat, or auto-refund.</div>
+        </div>
+        <nav className="mono" style={{ fontSize: 12 }}>
+          <Link href="/intents">intents</Link> · <a href="/api/health">health</a>
+        </nav>
+      </header>
+
+      <section style={{ marginTop: 16 }}>
+        <CreateIntentForm />
+      </section>
+
+      {all.length === 0 ? (
+        <section style={{ marginTop: 20, border: "1px dashed var(--rule-strong)", padding: 20, background: "var(--paper-raised)" }}>
+          <strong>No guarded intents yet.</strong>
+          <p style={{ marginBottom: 0 }}>Create one above with the pre-filled sandbox VietQR. You will see the quote leg, the escrow lock tx on Stellar testnet, the Reflector rate pin, and a verification link. If Gaian keys are not configured the intent is <strong>HELD</strong> and says why — settlement is never faked.</p>
+        </section>
+      ) : (
+        <section style={{ display: "grid", gridTemplateColumns: "300px 1fr 340px", gap: 16, marginTop: 20, alignItems: "start" }} className="ledger-grid">
+          <div>
+            <h2 style={{ fontSize: 14, marginTop: 0 }}>Settlement strips</h2>
+            {all.map((s) => (
+              <Link key={s.intent.id} href={`/?selected=${s.intent.id}`} style={{ textDecoration: "none", color: "inherit" }}>
+                <IntentStrip stored={s} selected={active?.intent.id === s.intent.id} />
+              </Link>
+            ))}
+          </div>
+          <div style={{ border: "1px solid var(--rule)", background: "var(--paper-raised)", padding: 16, borderRadius: "var(--radius-doc)" }}>
+            <h2 style={{ fontSize: 14, marginTop: 0 }}>Active intent — leg timeline</h2>
+            {active ? <LegTimeline stored={active} /> : <p>No active intent.</p>}
+          </div>
+          {active ? <ProofPanel stored={active} /> : <div />}
+        </section>
+      )}
+      <style>{`@media (max-width: 900px){ .ledger-grid{ grid-template-columns: 1fr !important; } }`}</style>
+      <footer className="mono" style={{ fontSize: 11, color: "var(--ink-soft)", marginTop: 24 }}>
+        Stellar testnet escrow legs are real txs · Gaian sandbox leg needs tenant keys (held, labeled) · Reflector pins are mainnet-read public prices
+      </footer>
     </main>
   );
 }
