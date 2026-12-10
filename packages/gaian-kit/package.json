@@ -1,0 +1,20 @@
+{
+  "name": "settleguard-gaian-kit",
+  "version": "0.1.0",
+  "description": "Signed Gaian v2 client + settlement orchestration for Stellar (quote → XLM path-payment sign → verify → completed).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./gateway": "./src/gateway.ts",
+    "./bank": "./src/bank.ts",
+    "./settlement": "./src/settlement.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@stellar/stellar-sdk": "^17.0.0"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,55 @@
+{
+  "intentId": "intent_3dbe8c31-f22",
+  "bundleHash": "12576ed7ecdcdcb1dd79dfd1252053f9cb9a875a41d6fcadcca7fb46891da2fb",
+  "createdAt": "2026-12-10T19:37:19.199Z",
+  "intent": {
+    "id": "intent_3dbe8c31-f22",
+    "kind": "qr",
+    "qrString": "00020101021238600010A00000072701300006970407011697040000000000180208QRIBFTTA53037045802VN63047A5B",
+    "amountFiat": 250000,
+    "fiatCurrency": "VND",
+    "settlementCurrency": "USDC",
+    "chainId": 148,
+    "fromAddress": "GARLECRPALEUR7RAPAOGCEPBT5P3YGARYVQ66NBDTWVI2GLXOK6Y2CKF",
+    "state": "REFUNDED",
+    "providerMode": "gaian-sandbox",
+    "idempotencyKey": "seed-refund-1796931394123",
+    "intentExpiresAt": "2026-12-10T19:37:13.482Z",
+    "createdAt": "2026-12-10T19:37:08.482Z",
+    "updatedAt": "2026-12-10T19:37:18.459Z"
+  },
+  "escrow": {
+    "mode": "native-hold",
+    "escrowAccount": "GCOLMECXDIXIDS3JZACRUONFOBENC43LAAKAQRR7EBOLPD6YDUV3WJXP",
+    "amount": "10",
+    "assetCode": "XLM",
+    "memo": "intent_3dbe8c31-f22",
+    "lockTxHash": "a8b4d1eac5288a45399870bbd60a58e3a974a717f769659fd68846092ada6254",
+    "refundTxHash": "3eaca73f2583f4b32780f98288fb7b9e195602d755646943c292f27278f4dda9",
+    "lockedAt": "2026-12-10T19:37:13.114Z",
+    "refundedAt": "2026-12-10T19:37:17.720Z"
+  },
+  "ratePin": {
+    "contractId": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+    "network": "mainnet-read",
+    "rpcUrl": "https://rpc.lightsail.network/",
+    "assetLabel": "Other:USDC",
+    "priceRaw": "100028334567737",
+    "decimals": 14,
+    "price": 1.00028334567737,
+    "feedTimestamp": 1796931300,
+    "fetchedAt": "2026-12-10T19:37:09.776Z",
+    "verdict": "FRESH",
+    "maxAgeSec": 3600
+  },
+  "fixtures": [
+    "demo-skip-gaian-settlement-expiry-path",
+    "sandbox-vietqr-prefill",
+    "demo-ttl-5s",
+    "native-hold-xlm-demo-asset",
+    "expiry-refund-forced-clock+60s"
+  ],
+  "staleLegs": [
+    "quote"
+  ]
+}

@@ -1,4 +1,5 @@
 import { GaianGateway } from "@/gaian/gateway";
+import { persistEnvLocal } from "./persist-env";
 import { EscrowService } from "@/escrow/service";
 import { fetchRatePin, rateDivergence } from "@/reflector/guard";
 import { transitionIntent } from "./machine";
@@ -102,7 +103,9 @@ export class IntentService {
     if (!input.skipGaianSettlement && this.gateway.isConfigured() && input.qrString && !input.bankAccount) {
       try {
         const { gaianSettlement } = await import("@/gaian/settlement");
-        const userId = await gaianSettlement.ensureUser(gaianPayer);
+        const userId = await gaianSettlement.ensureUser(gaianPayer, {
+          onProvisioned: (id) => persistEnvLocal({ GAIAN_DEMO_USER_ID: id }),
+        });
         const quote = await gaianSettlement.createQuote(input.qrString, input.amountFiat, gaianPayer, userId);
         await this.store.setQuote(intent.id, quote);
         if (coherent) {
