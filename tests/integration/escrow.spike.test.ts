@@ -41,6 +41,6 @@ describe("trustless client", () => {
     const signed = signXdrExactly(tx.toXDR(), kp.secret(), Networks.TESTNET);
     const parsed = TransactionBuilder.fromXDR(signed, Networks.TESTNET);
     expect(parsed.signatures.length).toBe(1);
-    expect(parsed.hash().toString("hex")).toBe(tx.hash().toString("hex")); // same tx hash: not re-prepared
+    expect(Buffer.from(parsed.hash()).toString("hex")).toBe(Buffer.from(tx.hash()).toString("hex")); // same tx hash: not re-prepared
   });
 });
