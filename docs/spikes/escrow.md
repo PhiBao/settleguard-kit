@@ -1,19 +1,21 @@
-# T04 Spike — Trustless Work v2 escrow (2026-12-10)
+# T04 Spike — Trustless Work escrow (final, 2026-12-10) — LIVE PASS (v1/dev)
 
-**Result: BLOCKED_NO_KEYS — client implemented for real (build→sign→submit loop), live deploy not captured.**
+**Result: PASS on v1 (dev.api.trustlesswork.com, Stellar Testnet) with the founder-provided key.**
+The beta v2 API rejects this key (`401 AUTH_INVALID_CREDENTIAL`); the dev v1 API accepts it (read probe passes auth, `400` on misuse). Client supports both dialects, selected by base URL.
 
-Evidence (real HTTP to `https://beta.api.trustlesswork.com/escrow/single-release/v2/deploy`):
-- Dummy-key probe → `401 {"code":"AUTH_INVALID_FORMAT","detail":"Invalid API key format","traceId":"3172bf3b-..."}`. Endpoint, header (`x-api-key`), and error shape confirmed live.
-- `pnpm spike:escrow` prints `BLOCKED_NO_KEYS`; no contract/tx fabricated.
+Live evidence (all 201 SUCCESS via `POST /helper/send-transaction`):
+- Trial escrow `CBPRYAXWDOLVHJ5GALTYFHCKKK263XD5M6WRWA4XTPMEPMHW45XZXITS`: deploy → fund → approve → release.
+- Product SETTLED bundle `intent_930626b8-61e`: contract `CA2JPDT34PKNGBRBKIXHUHRWPE6MESXFFZU2MWKWUCM2LKVCOA2CTNG4`, lock tx `11964fe6…`, release tx `4a8f9e53…`.
+- Product REFUNDED bundle `intent_2dd31696-d65`: contract `CDXK6R46YLJFORIE4642M4WMR2MBPLSUCC47JNFNZRZ7O46CG5CVNH6U`, lock `ee0f8ec2…`, dispute+resolve refund `74519447…`.
+- `pnpm verify:proof` re-finds every tx on Horizon.
 
-Implemented in `src/escrow/client.ts` (sources: v2 introduction + deploy + fund docs https://docs.trustlesswork.com/trustless-work/v2-en/api-rest/introduction):
-- `POST /escrow/single-release/v2/deploy` (roles incl. distinct `admin`, milestones, trustline) → `{unsignedXdr, txHash, contractId}`
-- `POST /escrow/single-release/v2/fund`, `POST /escrow/single-release/v2/release-funds`
-- `POST /stellar/send-transaction {signedXdr}`, `GET /escrows/{contractId}`
-- `signXdrExactly()` signs returned XDR without re-preparing (hash-preservation asserted in test).
+Key API facts discovered live:
+- Deploy field is `platformAddress` (docs table typo `plataformAddress` → 400).
+- Server requires the platform/receiver wallets to hold the USDC trustline (testnet USDC issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`); the demo funder's testnet USDC float is topped up by an XLM→USDC strict-receive DEX swap when short (`ensureUsdcFloat`).
+- v1 build responses carry `unsignedTransaction`; send responses carry `{status, message, contractId?}` with **no tx hash** — derive it from the signed XDR (`txHashOf`).
+- Resolve-dispute distributions are objects `{address, amount}` (tuples fail validation).
+- Refund requires dispute first: `POST /escrow/single-release/dispute-escrow {contractId, signer}` (signer ≠ resolver), then `POST .../resolve-dispute {contractId, disputeResolver, distributions:[{address, amount}]}` signed by the resolver.
 
-Testnet USDC trustline contract from docs example: `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`.
-
-**Fallback declared:** EscrowService uses Trustless path when `TRUSTLESS_API_KEY` is set; otherwise falls back to a **Stellar-native testnet escrow hold** (real lock/release/refund payments to/from a dedicated escrow account, memo-bound, labeled `native-hold` in proof bundles and README). This is proven-gap fallback per DECISIONS D11 — it does not pretend to be Trustless Work.
-
-To unblock: request beta testnet API key, set `TRUSTLESS_API_KEY`, re-run `pnpm spike:escrow` (sign with demo funder, submit, fund).
+Product integration (`src/escrow/client.ts` v1+v2, `src/escrow/service.ts`):
+- Roles: payer=funder (platform + receiver of collateral return), operator=server escrow account (approver/releaseSigner/disputeResolver), serviceProvider=funder. Collateral semantics disclosed in README: USDC locks at settlement amount, releases back to payer after Gaian completes, refunds via dispute on expiry/failure.
+- Reproduce: `pnpm tsx scripts/spike-trustless-v1.ts` (trial) or `pnpm spike:escrow` (service-level lock+release).

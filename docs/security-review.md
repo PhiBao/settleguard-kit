@@ -39,9 +39,10 @@ Expected: no matches (demo secrets live only in gitignored `.env.local`).
 - `verify:proof` re-fetches Gaian order status with server-side keys; bundles contain only IDs/hashes, never credentials.
 
 ## Residual risks (accepted, disclosed)
-- **Distributed exactly-once:** expiry/refund dedupe is process-local (in-memory store). Two server instances could race a refund; add DB unique constraint on `(intent_id, terminal_tx)` before mainnet/multi-instance deploy.
+- **Distributed exactly-once:** DB is now authoritative (Neon): intents persist as full payloads, hydrate on cold start, webhook dedupe uses the DB unique key. Residual: two concurrent expiry workers could still race the same intent — add a claimed-at lease before multi-instance production.
 - **Ephemeral demo keys per process** when env secrets unset (API process generates funded testnet keys). Public keys differ per restart; bundles on disk remain the durable proof.
-- **Native-hold is not Trustless Work:** labeled `native-hold` in every bundle/README. Trustless mode needs `TRUSTLESS_API_KEY` + funded USDC testnet balance.
-- **Gaian verify branch:** `verifyOrder` correctly branches on `data.status`, but the configured-path sign+submit of Gaian's `encodedTransaction` is unexercised until sandbox keys exist (spike T03 BLOCKED_NO_KEYS).
+- **Trustless runs on v1 (dev/testnet)** with the provisioned key; v2 (beta) client is implemented but that key family rejected the credential (401). Mainnet needs a Trustless mainnet key + USDC float.
+- **Gaian production path unexercised:** sandbox settlement completes live (verify branch + poll proven); production base URL is refused by the sandbox settlement guard, so mainnet fiat stays intentionally untested in the demo.
 - **Dependency supply chain:** majors pinned (`@stellar/stellar-sdk` 17.5 — newer than discovery's 13.x pin; changelog review recommended before mainnet).
-- **Postgres mirror is best-effort:** DB write failures log `pg-mirror-failed` but do not fail the intent flow (in-memory authoritative). Make DB authoritative before production.
+- **Guard contract is attestation-only:** admin (operator key) can mark settle/refund; it holds no funds. Custody trust rests on Trustless/native-hold + Gaian completion, disclosed in README.
+- **Postgres is authoritative** for intents since P0-1; mirror-write failures now throw (fail-loud) instead of silently continuing in-memory.

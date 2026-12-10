@@ -1,22 +1,22 @@
-# QA — Judge Q&A (AGENTS.md §23, updated after real Gaian integration)
+# QA — Judge Q&A (updated after real Gaian + Trustless + Soroban integration)
 
 **What is it, in one sentence, and who is it for?**
 SettleGuard Kit turns a local QR/bank quote into escrow-locked, rate-pinned, provable settlement (or auto-refund) on Stellar. For: a solo Stellar dev adding merchant QR payouts who loses quote state between Gaian and a block explorer.
 
 **What did you build, what did you reuse?**
-Built (continuous commit history T01–T24 + real-integration commits): Gaian signed client/gateway, sandbox user+KYC+quote+order+paid-XDR+verify+poll orchestration, bank path, HMAC webhook receiver with replay window/dedupe; Trustless v2 client + escrow service; Reflector guard; intent state machine, exactly-once expiry refund; proof bundles + verify script; ledger UI; live seed; Cloudflare cron Worker; tests/e2e. Reused: Next.js/React, Stellar SDK, Zod/Drizzle, Vitest/Playwright, Reflector Pulse, Stellar testnet/friendbot. AI agent assisted research/spec/implementation under founder gates (disclosed in README Provenance).
+Built (continuous history): Gaian signed client/gateway/settlement/bank + verified webhooks; Trustless v1+v2 clients and escrow service (lock/release/dispute-refund); Reflector guard with depeg/divergence holds; deterministic intent engine with DB-durable persistence (Neon), exactly-once expiry via Cloudflare cron; Soroban SettleGuard registry contract (deployed testnet, attests register/settle/refund); proof bundles with live re-verification; settlement-ledger UI; tests/e2e. Reused: Next.js/React, Stellar SDK, Zod/Drizzle/pg, Vitest/Playwright, Reflector Pulse, Trustless/Gaian APIs. AI agent assisted under founder gates (README Provenance). Extracted kit: `packages/gaian-kit`.
 
-**How is each sponsor used and why necessary?**
-Gaian is the settlement last mile — a real sandbox quote→order→XLM path payment→verify→`completed` runs on the live app. Stellar settles/proves with testnet txs. Reflector pins the rate and fails closed when stale. Trustless Work is the intended escrow leg (client implemented; API key unavailable) — the app uses a labeled Stellar-native escrow hold with real txs. Fystack was spiked and deliberately dropped, not claimed.
+**How is each sponsor used, why necessary?**
+Gaian settles fiat (real sandbox completion on the live app). Trustless holds USDC collateral through its contracts with approve/release and dispute refunds (v1 testnet contracts in the proof bundles). Reflector gates settlement on stablecoin depeg/movement vs $1. Stellar provides rails + our Soroban guard registry. Fystack spiked and deliberately dropped, not claimed. Remove any leg and a guarantee (payout, custody, price truth, attestation) disappears.
 
-**What breaks first at scale / biggest weakness?**
-Honest: (1) in-memory store is process-local — multi-instance needs DB-authoritative intents + unique terminal-tx constraint; (2) Trustless API key absent means native-hold escrow instead of audited escrow contracts; (3) Gaian quotes are single-use with 120s TTL, so orchestration must stay within that window; (4) Cloudflare Worker cron's scheduled handler couldn't be locally triggered here (wrangler dev IPC error) — the protected Vercel endpoint returned 200 and the deployed `*/5` schedule is confirmed.
+**What breaks first / biggest weakness?**
+Honest: multi-instance expiry needs a claimed-at lease (two workers could race one refund — DB dedupe covers webhooks, not yet the expiry sweep); Trustless runs on v1/dev (beta v2 key family rejected our credential); guard contract is attestation-only (admin-gated, holds no funds); Gaian Direct Bank is production-only and unexercised on sandbox. All disclosed in README/security review.
 
 **Why you?**
-Execution depth on Stellar money paths: signed HMAC gateways, oracle fail-closed, escrow lifecycle, proof a judge can independently re-check. Merchant distribution is not proven yet — builders-first is the honest wedge.
+Money-path execution depth: HMAC gateways, exact-XDR signing, escrow lifecycles incl. dispute resolution, fail-closed oracles, and proof a judge can re-verify without trusting us. Builders-first distribution is the honest wedge; merchant adoption is next.
 
 **What happens after the hackathon?**
-Trustless beta key → audited escrow contracts; DB-authoritative persistence; one mainnet corridor pilot; public-good/Registry listing.
+Trustless mainnet + Gaian production corridor pilot (one merchant), DB lease hardening, kit publication, public-good listing.
 
-**Does the seeded SETTLED bundle really settle fiat?**
-Yes now: Gaian sandbox status is `completed`, with quote/order IDs and a Stellar testnet chain tx in `proof/intent_fbde5851-3f7.json`, re-fetchable with `pnpm verify:proof`. The REFUNDED bundle intentionally skips Gaian (`demo-skip-gaian-settlement-expiry-path`, disclosed in the bundle) to prove the money-back path. No mocked money legs anywhere in the product.
+**Is the seeded SETTLED bundle real?**
+Yes: Gaian `completed`, Trustless contract `CA2JPDT3…` with lock/release txs, Soroban guard `Settled` — all re-checkable via `/verify/intent_930626b8-61e` (live re-check at render) and `pnpm verify:proof`. The REFUNDED bundle skips Gaian by disclosed demo flag and proves the dispute-refund path. No mocked money legs.

@@ -1,47 +1,44 @@
-# CHECKLIST — Build Your Bridge rules + §23 artifacts (post-Gate-3 real integration)
+# CHECKLIST — Build Your Bridge rules + §23 artifacts (final, post-improvement)
 
 PASS / FAIL / NEEDS-ME with evidence.
 
 | Item | Status | Evidence |
 |---|---|---|
-| Passport builder profile (every member, same GitHub as Rise In) | NEEDS-ME per member (founder confirmed own link) | https://risein.com/guide/stellar-passport-builder-profile |
-| Repo public + linked on Passport | PASS | https://github.com/PhiBao/settleguard-kit (founder confirmed linked, Projects ON) |
-| Registered for hackathon | NEEDS-ME per member | confirm Rise In/Passport registrations |
-| Submission by Dec 20 (assumed 23:59 GMT-3) | NEEDS-ME | exact hour on live form |
-| Live deployment works without local setup | PASS | https://settleguard-kit.vercel.app — `/`, health, both `/verify/*`, favicon all 200 logged-out; live create → SETTLED Gaian `completed` in ~27s |
-| Working demo | PASS | `docs/demo-checklist.md`, live real settlement + refund bundle |
-| README per §12 | PASS | README.md with identity + live URL + 60s try + proof above fold; sponsor map with file refs; provenance; verification table |
-| Real problem for real users | PASS | lost quote state / expired-quote refunds; live flows |
-| Sponsored pool ≥1 real Fystack/Gaian in critical path | PASS technically (Gaian real) / NEEDS-ME claim decision | Gaian sandbox settlement completed in public app + proof bundle; confirm double-entry before claiming |
-| Ecosystem bonus (2+ tools) | PASS | Gaian + Stellar + Reflector live; Trustless key-gated labeled; Fystack dropped |
-| Fresh-build / prior-work rule | NEEDS-ME confirm clause | not published; conservative fresh build, continuous history |
-| Version control | PASS | public repo, T01–T24 + post-gate commits, one task per commit |
-| AI disclosure | PASS | README Provenance names AI agent + gates |
-| Partner-prize limits | NEEDS-ME | not published; confirm live form |
-| Video rules | NEEDS-ME | none on event page; none recorded; founder decides if mandated |
-| Judging format / slot | NEEDS-ME | Dec 21–29 + Dec 30; 4-min live assumed/rehearsed |
-| `.env.example` + no secrets in git | PASS | names only; full-history secret scan 0 matches after final commit (recheck below) |
-| Proof links logged-out | PASS | `/verify/*` on public URL; explorer tx links; proof JSON in public repo; Gaian IDs in bundle |
-| Gaian settlement proof | PASS | `proof/intent_fbde5851-3f7.json` quote/order/status=completed/chainTx; `pnpm verify:proof` re-fetches Gaian status 10 |
-| Expiry refund proof | PASS | `proof/intent_ff70608a-080.json` refund tx Horizon-found |
-| Reflector proof | PASS | feed ID/value/timestamp/verdict in both bundles, live spike doc |
-| README/diagrams/favicon | PASS | T20/T21/T22; diagrams embedded, favicon served 200 |
-| Tests/build/lint/typecheck | PASS | final run log below |
-| Sponsor write-ups | PASS draft | `build/submission/SUBMISSION.md` |
-| Judge Q&A | PASS | `build/submission/QA.md` |
-| Cron (expiry) | PASS with caveat | CF Worker `settleguard-expiry` deployed, `*/5` schedule; protected Vercel endpoint 200; local wrangler dev test blocked by env IPC error |
-| Never submitted | PASS | no event-platform writes; no submission tools called |
+| Passport builder profiles (every member) | NEEDS-ME per member | Founder's own link confirmed; guide: risein.com/guide/stellar-passport-builder-profile |
+| Repo public + linked on Passport | PASS | https://github.com/PhiBao/settleguard-kit, founder-confirmed link, Projects ON |
+| Registered for hackathon | NEEDS-ME per member | confirm on Passport |
+| Submission by Dec 20 | NEEDS-ME | exact hour on form (assumed 23:59 GMT-3); founder submits |
+| Live deployment without local setup | PASS | https://settleguard-kit.vercel.app — all routes 200 logged-out; live create SETTLED (Gaian completed + Trustless + guard) in ~48s |
+| Durable intents | PASS | Neon Postgres authoritative; cold-start replay verified (check-store two-process test + public verify of API-created intent) |
+| README per §12 | PASS | identity + live URL + 60s try + proof above fold; sponsor map; provenance; verification table |
+| Real problem / real users | PASS | lost quote state, expired-quote refunds; live flows |
+| Sponsored pool reality (Gaian) | PASS (claim decision founder's) | sandbox settlement completed in seeded + public intents; confirm double-entry |
+| Trustless escrow reality | PASS (v1) | contracts CA2JPDT3…/CDXK6R46…, lock/release/refund txs Horizon-found |
+| Reflector reality | PASS | pins in bundles; divergence gate unit-tested + live pass |
+| Soroban own contract | PASS | CAQUUNYW…3WQI deployed; register/settle/refund invoked in flows; get() state verified |
+| Fystack | DROPPED (disclosed) | docs/spikes/fystack.md; not claimed |
+| Fresh-build / prior work | PASS (adopted) | continuous history from Dec 10 (in-window); confirm clause on form |
+| Version control | PASS | public repo, one-task commits T01–T24 + integration commits |
+| AI disclosure | PASS | README Provenance |
+| Partner limits / double-entry | NEEDS-ME | confirm on form |
+| Video rules | NEEDS-ME | none found; none recorded; founder decides if mandated |
+| Judging format / slot | NEEDS-ME | Dec 21–29 + Dec 30 known; 4-min live script rehearsed (docs/demo-checklist.md) |
+| Secrets hygiene | PASS | .env.example names only; full-history scan 0 matches; .env.local/.dev.vars gitignored |
+| Proof logged-out | PASS | public /verify pages with live re-check; explorer links; proof JSON in repo |
+| Favicon/identity/diagrams | PASS | QR-lock favicon 200; 3 designed diagrams embedded |
+| Cron expiry | PASS with caveat | CF Worker */5 deployed + protected endpoint 200; local wrangler dev trigger blocked by env IPC error |
+| Tests | PASS | 50 passed unit/integration + 2 e2e; build/lint/typecheck green |
+| verify:proof | PASS | both bundles: hashes, Horizon, Gaian status 10, guard states Settled/Refunded |
+| Nothing submitted by agent | PASS | no event-platform writes; founder submits after review |
 
 ## Known issues (README discloses)
-1. Trustless API key absent → labeled native-hold escrow instead of Trustless contracts; Fystack dropped.
-2. In-memory store process-local; Postgres mirror best-effort.
-3. Gaian Direct Bank is production-only (implemented, not exercised).
-4. CF Worker scheduled handler not locally triggerable here; endpoint + deployment verified.
+1. Trustless on v1/dev (beta v2 key family rejected); mainnet needs separate keys + float.
+2. Gaian Direct Bank production-only (implemented, unexercised).
+3. Guard contract attestation-only; multi-instance expiry lease is future hardening.
+4. Public create takes ~30–50s (real multi-tx flow) — demo script accounts for it.
 
-## Final run log (post-Gate-3, 2026-12-10)
-- `pnpm build / lint / typecheck` PASS (Next patched to 15.5.29 for Vercel vulnerability gate)
-- `pnpm test` 42 passed, `pnpm test:e2e` 2 passed
-- `pnpm verify:proof` PASS — both bundles, Gaian status=10, Horizon-found txs
-- Live public create-intent → `SETTLED`, Gaian `completed` (~27s)
-- `vercel deploy --prod` → https://settleguard-kit.vercel.app; `wrangler deploy` → settleguard-expiry `*/5`
-- Secret scan: re-run at final commit; gitignored `.env.local`/`.dev.vars` never committed
+## Final run log (2026-12-10)
+- build/lint/typecheck PASS · tests 50 passed + e2e 2 passed · verify:proof PASS (2 bundles, all legs)
+- Live public create: SETTLED, Trustless contract + guard hashes + Gaian completed (47.8s)
+- Deploys: Vercel prod https://settleguard-kit.vercel.app · CF Worker settleguard-expiry */5 · GitHub main pushed
+- Secret scan over full history: 0 matches

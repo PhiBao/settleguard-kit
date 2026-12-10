@@ -1,48 +1,45 @@
 # SUBMISSION DRAFT — Build Your Bridge (Gate 3, nothing submitted)
 
-> Live form fields must be copied from Rise In + Passport at submission time; items marked `CONFIRM-FROM-FORM`.
+> Copy fields from the live forms at submission time; founder confirms the few items marked below.
 
 - **Project name:** SettleGuard Kit
 - **One-sentence identity:** The escrow-guarded QR/bank settlement kit that turns a Gaian quote into traceable fiat with money-back policy.
-- **Main track:** Open / Builder Tools (Build Your Bridge $1,100 pool)
-- **Sponsored pool (Stellar Payments with Fystack & Gaian):** Gaian integration is REAL and in the critical path (sandbox settlement `completed` on the live app). Claim decision = founder's; `CONFIRM-FROM-FORM` whether double-entry is allowed. Fystack was deliberately dropped, not claimed.
-- **Live app URL:** https://settleguard-kit.vercel.app (logged-out verified: `/`, `/api/health`, `/verify/*`, favicon all 200)
-- **Repo URL:** https://github.com/PhiBao/settleguard-kit (public, continuous T01–T24+ history)
-- **Passport:** founder confirmed linked on builder profile with Projects visible (same GitHub as Rise In)
-- **Demo video:** none recorded; no video rule found on event page. If form requires one, founder decides at Gate 3.
-- **Team members:** `CONFIRM-FROM-FORM` (all must have Passport profiles)
+- **Main track:** Open / Builder Tools (Build Your Bridge pool)
+- **Sponsored pool (Stellar Payments with Fystack & Gaian):** Gaian is integrated for real in the critical path (completed sandbox settlement). Claim decision = founder's at submission (confirm whether double-entry is allowed on the Passport form). Fystack deliberately dropped — not claimed.
+- **Live app:** https://settleguard-kit.vercel.app (logged-out verified; create-intent settles live in ~30–50s)
+- **Repo:** https://github.com/PhiBao/settleguard-kit (public; founder confirmed linked on Stellar Passport, Projects visible)
+- **Proof:** `/verify/intent_930626b8-61e` (SETTLED: Gaian completed + Trustless contract + Soroban guard Settled) · `/verify/intent_2dd31696-d65` (REFUNDED via Trustless dispute) · `pnpm verify:proof` PASS
+- **Demo video:** none recorded; event page lists no video requirement. If the form mandates one, founder decides format.
 
-## Project description (paste-ready)
+## Description (paste-ready)
 
-SettleGuard Kit is the escrow-guarded QR/bank settlement kit for Stellar payments builders: a Gaian quote is pinned to a live Reflector rate, funds lock in escrow on Stellar testnet, and the intent settles or auto-refunds at expiry — every leg in one judge-openable proof bundle (`/verify/<intentId>`, `pnpm verify:proof` re-checks hashes, Horizon txs and Gaian status).
+SettleGuard Kit is the escrow-guarded QR/bank settlement kit for Stellar payments builders: a Gaian quote is pinned to a live Reflector rate (depeg/divergence holds fail closed), USDC collateral locks in a Trustless Work escrow, the payout settles on Stellar testnet, collateral releases on completion or refunds via dispute resolution at expiry, and every leg — Gaian IDs, escrow txs, Soroban guard attestation — lands in one hash-verified bundle a judge can re-check logged-out.
 
-Built: signed Gaian v2 gateway + sandbox user/KYC orchestration + real Stellar XDR payment + verify/poll; Trustless Work v2 client (build→sign→submit) with a labeled Stellar-native escrow-hold fallback (no beta key); Reflector rate guard (stale = hold); deterministic intent state machine, exactly-once expiry refunds via Cloudflare cron; settlement-ledger UI; proof bundles and live seed.
-
-Live proof: `proof/intent_fbde5851-3f7.json` — Gaian quote/order/`completed` with Stellar chain tx, escrow lock and release; `proof/intent_ff70608a-080.json` — real expiry refund. Both verified by `pnpm verify:proof` → PASS. The public app can create a real settlement in ~27 seconds.
+Live proof: the public app creates real settlements end to end; seeded bundles re-verify via `pnpm verify:proof` (Horizon + Gaian status + guard state). The Gaian orchestration is published as `packages/gaian-kit` with a 5-line quickstart.
 
 ## Sponsor write-ups
 
-### Gaian — REAL settlement (critical path)
-Signed v2 client (`X-Gaian-*` HMAC, canonical JSON, required `X-Request-ID`): Parse-QR, Create Quote (Stellar chainId 148/USDC), Place Order with `sourceAsset: "XLM"`, sign the returned unsigned Stellar XDR exactly as returned, submit via Horizon testnet, Verify (branches on `data.status`), poll to terminal; plus sandbox user + wallet + KYC provisioning, a raw-body HMAC webhook receiver with replay window and delivery dedupe, and Direct Bank quote/verify (production-only path implemented). Code: `src/gaian/client.ts`, `gateway.ts`, `settlement.ts`, `bank.ts`, `app/api/gaian/webhook/route.ts`, proof IDs in `proof/*.json`.
-DX feedback: gateway silently requires `X-Request-ID` (found by probe); quote TTL is 120s and single-use, kits must lock escrow fast; identity requires exactly one of userId/email/walletAddress and a registered+market-approved user (sandbox KYC needs a non-blocked nationality); `POST /orders/{id}/verify` returns HTTP 200 even for pending/failed — must branch on `data.status`.
-Live result: `status 10 completed`, verified again by `pnpm verify:proof`.
+### Gaian (settlement leg — live)
+Signed v2 client + sandbox user/KYC provisioning + quote (Stellar 148/USDC) + XLM path-payment order + exact-XDR signing + verify (branches on `data.status`) + poll to `completed`; Direct Bank quote/verify; raw-body HMAC webhooks with replay window + DB dedupe. Code: `packages/gaian-kit/src/*`, proof in `proof/*.json` + live app. DX feedback: gateway requires `X-Request-ID` (found by probe); 120s single-use quotes; identity needs a registered, market-approved user (nationality matters); verify returns HTTP 200 for pending/failed — branch on data.
 
-### Trustless Work — implemented, key-gated
-v2 client: deploy/fund/release unsigned builders, exact-XDR local signing, send-transaction; escrow service lock/release/refund. DX: v1 mainnet vs v2 beta testnet split; `admin` must differ from every other role. Without a beta API key the app uses a labeled Stellar-native escrow hold with real txs (`docs/spikes/escrow.md`). Not falsely claimed as Trustless escrow.
+### Trustless Work (escrow leg — live on v1)
+v1 (dev/testnet) deploy→fund→approve→release and dispute→resolve refund, all 201 SUCCESS with contract IDs in bundles; v2 (beta) client also implemented (provisioned key is v1-scoped — beta returned AUTH_INVALID_CREDENTIAL). Semantics disclosed: USD C collateral locks at settlement amount, releases back to payer after Gaian completes, refunds via dispute resolver on expiry. Role separation: payer / server operator (approver, release signer, resolver) / beneficiary provider. Code: `src/escrow/client.ts`, `service.ts`; evidence `docs/spikes/escrow.md`.
 
-### Reflector — LIVE
-Pulse `lastprice`/`decimals`/`assets` (SEP-40) with staleness verdicts; every pin carries feed ID/value/timestamp and stale means HELD. DX: mainnet Pulse via `rpc.lightsail.network` works; mainnet `soroban-mainnet.stellar.org` was unreachable from this env; testnet Beam requires prepaid access/caller signature. Docs: `docs/spikes/reflector.md`.
+### Reflector (rate truth — load-bearing)
+Pulse `lastprice` pins before quote and before payout; depeg (>2% from $1) or movement (>1%) holds settlement before funds move. Both pins + verdicts are in every bundle. `src/reflector/guard.ts`.
 
-### Stellar
-Real testnet escrow lock/release/refund txs and Gaian XDR payment, memo-bound, Horizon-verifiable.
+### Stellar (rails + own Soroban guard)
+Testnet payments/XDR signing throughout; own SettleGuard registry contract `CAQUUNYWLL4C3I3F74LWKXUIITC35DMIKY652SDD2QI2MUFVYIVE3WQI` (`contracts/settle-guard/`) attesting Locked→Settled/Refunded, read back live in `/verify` and `verify:proof`. Attestation only — custody stays in Trustless/native-hold, disclosed.
 
 ### Fystack — dropped deliberately
-Signed client + live probe (400 uuid4 validation), no sandbox workspace; custody served by demo funder. Not claimed (`docs/spikes/fystack.md`).
+Client implemented + probed, no sandbox workspace; custody served by demo keys. Not claimed (`docs/spikes/fystack.md`).
 
-## CONFIRM-FROM-FORM at submission
-- [ ] Exact field list/order on live forms
-- [ ] Deadline hour + timezone (assumed Dec 20, 23:59 GMT-3)
-- [ ] Double-entry allowed → claim sponsored pool only if YES
-- [ ] Video required? format/length/voice rules?
-- [ ] Demo Day slot length/format (4-min live assumed)
-- [ ] Fresh-build / AI-disclosure clauses (README Provenance covers AI)
+### Stellar Passport — eligibility
+Founder confirmed: builder profile with GitHub connected, this repo linked, Projects visible. Per-member profiles still to confirm at submission.
+
+## Founder confirmations at submission
+- [ ] Exact Dec 20 deadline hour/timezone on the Passport form
+- [ ] Double-entry (Open + Sponsored Gaian pool) allowed?
+- [ ] Video required? length/format/voice?
+- [ ] Demo Day slot length/format
+- [ ] Every teammate's Passport profile (same GitHub as connected on Rise In, if applicable)
