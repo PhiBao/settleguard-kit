@@ -1,0 +1,51 @@
+/**
+ * Re-verify proof bundles in proof/*.json:
+ * - recompute bundle hash (tamper = fail)
+ * - check escrow tx hashes exist on Stellar testnet Horizon
+ * Gaian ids are reported PRESENT_UNVERIFIED (sandbox check needs the tenant key).
+ * Run: pnpm verify:proof   (exit 1 on tamper or claimed-but-missing tx)
+ */
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { verifyBundleShape } from "../src/proof/bundles";
+import type { ProofBundle } from "../src/intents/contracts";
+
+async function txExists(hash: string): Promise<boolean> {
+  const res = await fetch(`https://horizon-testnet.stellar.org/transactions/${encodeURIComponent(hash)}`);
+  return res.ok;
+}
+
+async function main() {
+  const dir = path.join(process.cwd(), "proof");
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".json")) : [];
+  if (files.length === 0) {
+    console.log(JSON.stringify({ bundles: 0, result: "NO_BUNDLES_YET", note: "T15 creates live bundles under proof/. Hash logic covered by tests/unit/proof.test.ts" }));
+    return;
+  }
+  let failed = false;
+  for (const f of files) {
+    const bundle = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as ProofBundle;
+    const checks = await Promise.all(verifyBundleShape(bundle).map(async (c) => {
+      if (c.leg === "escrow-lock" && bundle.escrow?.lockTxHash) {
+        const found = await txExists(bundle.escrow.lockTxHash).catch(() => false);
+        return { ...c, status: found ? ("VERIFIED" as const) : ("MISSING" as const), detail: `${c.detail} horizon=${found ? "found" : "NOT FOUND"}` };
+      }
+      if (c.leg === "escrow-terminal") {
+        const h = bundle.escrow?.refundTxHash ?? bundle.escrow?.releaseTxHash;
+        if (h) {
+          const found = await txExists(h).catch(() => false);
+          return { ...c, status: found ? ("VERIFIED" as const) : ("MISSING" as const), detail: `${c.detail} horizon=${found ? "found" : "NOT FOUND"}` };
+        }
+      }
+      return c;
+    }));
+    const tampered = checks.some((c) => c.status === "TAMPERED");
+    const missingClaimed = checks.some((c) => c.leg.startsWith("escrow") && c.status === "MISSING" && (bundle.escrow?.lockTxHash || bundle.escrow?.refundTxHash || bundle.escrow?.releaseTxHash));
+    if (tampered || missingClaimed) failed = true;
+    console.log(JSON.stringify({ file: f, intentId: bundle.intentId, fixtures: bundle.fixtures, checks }));
+  }
+  console.log(JSON.stringify({ bundles: files.length, result: failed ? "FAIL" : "PASS" }));
+  if (failed) process.exit(1);
+}
+
+main().catch((e) => { console.error(JSON.stringify({ result: "ERROR", error: String(e) })); process.exit(1); });
