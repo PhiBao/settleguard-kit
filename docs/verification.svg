@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" role="img" aria-labelledby="verification-title verification-desc" font-family="IBM Plex Sans, system-ui, sans-serif">
+  <title id="verification-title">SettleGuard proof verification</title>
+  <desc id="verification-desc">A proof bundle carries intent, quote, escrow transactions, rate pin and hash; checks recompute the hash, look up transactions on Horizon, and label Gaian ids present-unverified or missing.</desc>
+  <defs>
+    <marker id="vf-arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#4A5A66"/></marker>
+    <marker id="vf-arrow-green" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#2F6B4F"/></marker>
+  </defs>
+  <rect width="1200" height="480" fill="#F7F4EC"/>
+  <text x="40" y="44" font-size="26" font-weight="600" fill="#1A232B">What does the judge check? One bundle, no trust.</text>
+  <text x="40" y="68" font-size="13" fill="#4A5A66">Missing legs say MISSING. Claimed txs must exist on Horizon.</text>
+
+  <g fill="none" stroke-width="1.8">
+    <line x1="310" y1="230" x2="410" y2="230" stroke="#4A5A66" marker-end="url(#vf-arrow)"/>
+    <line x1="700" y1="230" x2="800" y2="230" stroke="#2F6B4F" marker-end="url(#vf-arrow-green)"/>
+  </g>
+  <g font-size="11" fill="#1A232B" font-family="IBM Plex Mono, monospace">
+    <rect x="322" y="212" width="76" height="16" fill="#F7F4EC"/><text x="328" y="224">RECOMPUTE</text>
+    <rect x="712" y="212" width="76" height="16" fill="#F7F4EC"/><text x="718" y="224">RENDER</text>
+  </g>
+
+  <g>
+    <rect x="40" y="140" width="270" height="180" rx="6" fill="#FFFEFA" stroke="#1A232B" stroke-width="1.5"/>
+    <text x="58" y="170" font-size="16" font-weight="600" fill="#1A232B">Proof bundle</text>
+    <text x="58" y="196" font-size="12" fill="#4A5A66" font-family="IBM Plex Mono, monospace">intent + state + expiry</text>
+    <text x="58" y="220" font-size="12" fill="#4A5A66" font-family="IBM Plex Mono, monospace">quote ids (gaian)</text>
+    <text x="58" y="244" font-size="12" fill="#4A5A66" font-family="IBM Plex Mono, monospace">escrow lock/release/refund</text>
+    <text x="58" y="268" font-size="12" fill="#4A5A66" font-family="IBM Plex Mono, monospace">reflector pin + verdict</text>
+    <text x="58" y="292" font-size="12" fill="#4A5A66" font-family="IBM Plex Mono, monospace">fixtures[] · bundleHash</text>
+
+    <rect x="410" y="150" width="290" height="160" rx="6" fill="#FFFEFA" stroke="#1A232B" stroke-width="1.5"/>
+    <text x="428" y="180" font-size="16" font-weight="600" fill="#1A232B">pnpm verify:proof</text>
+    <text x="428" y="206" font-size="12" fill="#4A5A66" font-family="IBM Plex Mono, monospace">✓ hash recompute (tamper=fail)</text>
+    <text x="428" y="230" font-size="12" fill="#4A5A66" font-family="IBM Plex Mono, monospace">✓ horizon tx lookup</text>
+    <text x="428" y="254" font-size="12" fill="#4A5A66" font-family="IBM Plex Mono, monospace">◐ gaian ids present-unverified</text>
+    <text x="428" y="278" font-size="12" fill="#4A5A66" font-family="IBM Plex Mono, monospace">✕ missing legs never green</text>
+
+    <rect x="800" y="150" width="360" height="160" rx="6" fill="#E2EFE7" stroke="#2F6B4F" stroke-width="1.5"/>
+    <text x="818" y="180" font-size="16" font-weight="600" fill="#1A232B">/verify/&lt;intentId&gt;</text>
+    <text x="818" y="206" font-size="12" fill="#4A5A66">logged-out page · explorer links</text>
+    <text x="818" y="230" font-size="12" fill="#4A5A66">VERIFIED / PRESENT / MISSING</text>
+    <text x="818" y="254" font-size="12" fill="#4A5A66">fixtures disclosed on-page</text>
+    <text x="818" y="278" font-size="12" fill="#4A5A66" font-family="IBM Plex Mono, monospace">proof/&lt;intentId&gt;.json</text>
+  </g>
+  <text x="40" y="450" font-size="12" fill="#4A5A66">Seeded bundles: SETTLED (escrow release, fiat leg disclosed not executed) and REFUNDED (expiry). See README Verification table.</text>
+</svg>

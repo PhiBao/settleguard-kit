@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" role="img" aria-labelledby="state-machine-title state-machine-desc" font-family="IBM Plex Sans, system-ui, sans-serif">
+  <title id="state-machine-title">SettleGuard intent state machine</title>
+  <desc id="state-machine-desc">Intents move QUOTED to LOCKED to VERIFYING to SETTLING to SETTLED, can HELD on stale rate or missing Gaian keys, and REFUNDED exactly once on expiry. Terminal states have no exits.</desc>
+  <defs>
+    <marker id="sm-arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#4A5A66"/></marker>
+    <marker id="sm-arrow-green" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#2F6B4F"/></marker>
+    <marker id="sm-arrow-red" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#A6323C"/></marker>
+  </defs>
+  <rect width="1200" height="520" fill="#F7F4EC"/>
+  <text x="40" y="44" font-size="26" font-weight="600" fill="#1A232B">When does it refund? Guards are code, not UI.</text>
+  <text x="40" y="68" font-size="13" fill="#4A5A66">Stale oracle fails closed. Settled/refunded are terminal.</text>
+
+  <g fill="none" stroke-width="1.8">
+    <line x1="220" y1="170" x2="300" y2="170" stroke="#4A5A66" marker-end="url(#sm-arrow)"/>
+    <line x1="440" y1="170" x2="520" y2="170" stroke="#4A5A66" marker-end="url(#sm-arrow)"/>
+    <line x1="660" y1="170" x2="740" y2="170" stroke="#4A5A66" marker-end="url(#sm-arrow)"/>
+    <line x1="880" y1="170" x2="960" y2="170" stroke="#2F6B4F" marker-end="url(#sm-arrow-green)"/>
+    <path d="M370 220 L370 320 L440 320" stroke="#A6323C" stroke-dasharray="5,4" marker-end="url(#sm-arrow-red)"/>
+    <path d="M810 220 L810 400 L880 400" stroke="#A6323C" marker-end="url(#sm-arrow-red)"/>
+    <path d="M500 350 L500 260 L800 260" stroke="#4A5A66" stroke-dasharray="5,4" marker-end="url(#sm-arrow)"/>
+  </g>
+  <g font-size="11" fill="#1A232B" font-family="IBM Plex Mono, monospace">
+    <rect x="228" y="152" width="64" height="16" fill="#F7F4EC"/><text x="234" y="164">LOCK TX</text>
+    <rect x="448" y="152" width="64" height="16" fill="#F7F4EC"/><text x="454" y="164">VERIFY</text>
+    <rect x="668" y="152" width="64" height="16" fill="#F7F4EC"/><text x="674" y="164">FRESH PIN</text>
+    <rect x="888" y="152" width="64" height="16" fill="#F7F4EC"/><text x="894" y="164">RELEASE</text>
+    <rect x="822" y="292" width="150" height="16" fill="#F7F4EC"/><text x="828" y="304">EXPIRY → REFUND ×1</text>
+    <rect x="300" y="302" width="130" height="16" fill="#F7F4EC"/><text x="306" y="314">STALE / NO KEYS</text>
+    <rect x="540" y="242" width="120" height="16" fill="#F7F4EC"/><text x="546" y="254">RECOVER TO LOCKED</text>
+  </g>
+
+  <g>
+    <rect x="40" y="130" width="180" height="80" rx="6" fill="#E3EDF4" stroke="#2C5F7C" stroke-width="1.5"/>
+    <text x="58" y="165" font-size="16" font-weight="600" fill="#1A232B">QUOTED</text>
+    <text x="58" y="188" font-size="11" fill="#4A5A66" font-family="IBM Plex Mono, monospace">gaian quote 120s</text>
+
+    <rect x="300" y="130" width="140" height="80" rx="6" fill="#F7EDC9" stroke="#6E5510" stroke-width="1.5"/>
+    <text x="318" y="165" font-size="16" font-weight="600" fill="#1A232B">LOCKED</text>
+    <text x="318" y="188" font-size="11" fill="#4A5A66" font-family="IBM Plex Mono, monospace">funds held</text>
+
+    <rect x="520" y="130" width="140" height="80" rx="6" fill="#FFFEFA" stroke="#1A232B" stroke-width="1.5"/>
+    <text x="538" y="165" font-size="16" font-weight="600" fill="#1A232B">VERIFYING</text>
+    <text x="538" y="188" font-size="11" fill="#4A5A66" font-family="IBM Plex Mono, monospace">chain verify</text>
+
+    <rect x="740" y="130" width="140" height="80" rx="6" fill="#FFFEFA" stroke="#1A232B" stroke-width="1.5"/>
+    <text x="758" y="165" font-size="16" font-weight="600" fill="#1A232B">SETTLING</text>
+    <text x="758" y="188" font-size="11" fill="#4A5A66" font-family="IBM Plex Mono, monospace">needs FRESH pin</text>
+
+    <rect x="960" y="130" width="180" height="80" rx="6" fill="#E2EFE7" stroke="#2F6B4F" stroke-width="2"/>
+    <text x="978" y="165" font-size="16" font-weight="600" fill="#1A232B">SETTLED ✓</text>
+    <text x="978" y="188" font-size="11" fill="#4A5A66" font-family="IBM Plex Mono, monospace">terminal · no exits</text>
+
+    <rect x="440" y="320" width="180" height="80" rx="6" fill="#F7E3E3" stroke="#A6323C" stroke-width="1.5"/>
+    <text x="458" y="355" font-size="16" font-weight="600" fill="#1A232B">HELD</text>
+    <text x="458" y="378" font-size="11" fill="#4A5A66" font-family="IBM Plex Mono, monospace">stale rate / gaian keys</text>
+
+    <rect x="880" y="360" width="180" height="80" rx="6" fill="#F7E3E3" stroke="#A6323C" stroke-width="1.5"/>
+    <text x="898" y="395" font-size="16" font-weight="600" fill="#1A232B">REFUNDED ↩</text>
+    <text x="898" y="418" font-size="11" fill="#4A5A66" font-family="IBM Plex Mono, monospace">terminal · exactly once</text>
+  </g>
+  <text x="40" y="490" font-size="12" fill="#4A5A66">Guards enforced in src/intents/machine.ts. Expiry worker (cron) refunds past-TTL non-settled intents exactly once.</text>
+</svg>

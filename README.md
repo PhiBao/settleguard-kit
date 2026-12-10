@@ -72,7 +72,13 @@ QR/bank input → Quote (Gaian) + RatePin (Reflector) → Escrow lock (Trustless
 - Backend required (AGENTS.md §9): HMAC/API secrets server-side, signed webhooks, quote orchestration, expiry worker (Vercel Cron → `/api/cron/expire`), persistent intents/proofs.
 - Runtime: TypeScript + Next.js 15 (App Router) + Postgres (Neon in prod; in-memory + disk bundles locally) + Vercel. Rust/Soroban policy glue only if Trustless SDK proves insufficient (not needed for MVP paths built).
 - Key modules: `src/gaian gateway+bank`, `src/escrow service`, `src/reflector guard`, `src/intents machine/service/store/expiry`, `src/proof bundles`.
-- Diagrams: `docs/architecture.svg`, `docs/state-machine.svg`, `docs/verification.svg` (T21).
+- Diagrams: `docs/architecture.svg`, `docs/state-machine.svg`, `docs/verification.svg` (editable sources; PNG renders alongside).
+
+![Architecture — where money can get lost](docs/architecture.png)
+
+![State machine — guards and expiry refund](docs/state-machine.png)
+
+![Verification — bundle, checks, /verify page](docs/verification.png)
 
 ## Running
 
