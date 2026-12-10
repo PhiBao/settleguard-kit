@@ -12,6 +12,9 @@ body {
 }
 .mono { font-family: var(--font-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--proof); outline-offset: 2px; }
+.ledger-grid { display: grid; grid-template-columns: 300px 1fr 340px; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .ledger-grid { grid-template-columns: 1fr; } }
+.table-scroll { overflow-x: auto; }
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

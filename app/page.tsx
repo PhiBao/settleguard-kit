@@ -1,21 +1,36 @@
 import Link from "next/link";
-import { intentStore } from "@/intents/store";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { intentStore, type StoredIntent } from "@/intents/store";
+import type { ProofBundle } from "@/intents/contracts";
 import { IntentStrip, CreateIntentForm } from "@/ui/strips";
 import { LegTimeline } from "@/ui/timeline";
 import { ProofPanel } from "@/ui/proof-panel";
 
 export const dynamic = "force-dynamic";
 
+/** Fresh processes have an empty in-memory store; disk bundles (seed) are the durable demo ledger. */
+function diskStored(): StoredIntent[] {
+  try {
+    const dir = path.join(process.cwd(), "proof");
+    return fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => {
+      const b = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as ProofBundle;
+      return { intent: b.intent, quote: b.quote, escrow: b.escrow, ratePin: b.ratePin, fixtures: b.fixtures };
+    }).sort((a, b) => b.intent.createdAt.localeCompare(a.intent.createdAt));
+  } catch { return []; }
+}
+
 export default async function Home({ searchParams }: { searchParams: Promise<{ selected?: string }> }) {
   const { selected } = await searchParams;
-  const all = intentStore.list();
-  const active = (selected && intentStore.get(selected)) || all[0];
+  const fromStore = intentStore.list();
+  const all = fromStore.length > 0 ? fromStore : diskStored();
+  const active = all.find((s) => s.intent.id === selected) ?? all[0];
 
   return (
     <main style={{ maxWidth: 1320, margin: "0 auto", padding: "16px 20px 40px" }}>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16, flexWrap: "wrap", borderBottom: "2px solid var(--ink)", paddingBottom: 10 }}>
         <div>
-          <div style={{ fontWeight: 700, fontSize: 22, letterSpacing: ".04em" }}>SETTLEGUARD <span className="mono" style={{ fontSize: 14, color: "var(--locked)" }}>KIT</span></div>
+          <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: ".04em", margin: "0 0 2px" }}>SETTLEGUARD <span className="mono" style={{ fontSize: 14, color: "var(--locked)" }}>KIT</span></h1>
           <div style={{ color: "var(--ink-soft)", fontSize: 13 }}>Escrow-guarded QR/bank settlement — Gaian quote → escrow lock → traceable fiat, or auto-refund.</div>
         </div>
         <nav className="mono" style={{ fontSize: 12 }}>
@@ -33,7 +48,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
           <p style={{ marginBottom: 0 }}>Create one above with the pre-filled sandbox VietQR. You will see the quote leg, the escrow lock tx on Stellar testnet, the Reflector rate pin, and a verification link. If Gaian keys are not configured the intent is <strong>HELD</strong> and says why — settlement is never faked.</p>
         </section>
       ) : (
-        <section style={{ display: "grid", gridTemplateColumns: "300px 1fr 340px", gap: 16, marginTop: 20, alignItems: "start" }} className="ledger-grid">
+        <section className="ledger-grid" style={{ marginTop: 20 }}>
           <div>
             <h2 style={{ fontSize: 14, marginTop: 0 }}>Settlement strips</h2>
             {all.map((s) => (
@@ -49,7 +64,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
           {active ? <ProofPanel stored={active} /> : <div />}
         </section>
       )}
-      <style>{`@media (max-width: 900px){ .ledger-grid{ grid-template-columns: 1fr !important; } }`}</style>
       <footer className="mono" style={{ fontSize: 11, color: "var(--ink-soft)", marginTop: 24 }}>
         Stellar testnet escrow legs are real txs · Gaian sandbox leg needs tenant keys (held, labeled) · Reflector pins are mainnet-read public prices
       </footer>

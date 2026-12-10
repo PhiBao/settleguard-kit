@@ -51,7 +51,8 @@ export default async function VerifyPage({ params }: { params: Promise<{ intentI
       )}
 
       <h2 style={{ fontSize: 16 }}>Legs</h2>
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+      <div className="table-scroll">
+      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, minWidth: 520 }}>
         <thead><tr><th style={{ textAlign: "left", borderBottom: "2px solid var(--rule-strong)", padding: 8 }}>Leg</th><th style={{ textAlign: "left", borderBottom: "2px solid var(--rule-strong)", padding: 8 }}>Status</th><th style={{ textAlign: "left", borderBottom: "2px solid var(--rule-strong)", padding: 8 }}>Detail</th></tr></thead>
         <tbody>
           {checks.map((c) => (
@@ -63,6 +64,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ intentI
           ))}
         </tbody>
       </table>
+      </div>
 
       <h2 style={{ fontSize: 16 }}>On-chain proof (Stellar testnet)</h2>
       <ul className="mono" style={{ fontSize: 12 }}>

@@ -17,7 +17,7 @@ const STAMP: Record<IntentState, { label: string; bg: string; fg: string; glyph:
 export function StateStamp({ state }: { state: IntentState }) {
   const s = STAMP[state];
   return (
-    <span style={{ background: s.bg, color: s.fg, border: `1px solid ${s.fg}`, padding: "2px 8px", borderRadius: 2, fontSize: 11, fontWeight: 600, whiteSpace: "nowrap" }}>
+    <span role="status" aria-label={`State ${s.label}`} style={{ background: s.bg, color: s.fg, border: `1px solid ${s.fg}`, padding: "2px 8px", borderRadius: 2, fontSize: 11, fontWeight: 600, whiteSpace: "nowrap" }}>
       {s.glyph} {s.label}
     </span>
   );
@@ -37,7 +37,7 @@ export function IntentStrip({ stored, selected }: { stored: StoredIntent; select
       <div className="mono" style={{ fontSize: 11, color: "var(--ink-soft)", marginTop: 4, wordBreak: "break-all" }}>
         {i.id} · {i.kind} · expires {i.intentExpiresAt}
       </div>
-      {i.holdReason && <div style={{ fontSize: 12, color: "var(--refunded)", marginTop: 4 }}>held: {i.holdReason}</div>}
+      {i.holdReason && <div style={{ fontSize: 12, color: "var(--refunded)", marginTop: 4, wordBreak: "break-all" }}>held: {i.holdReason}</div>}
       <div style={{ marginTop: 6, fontSize: 12 }}>
         <a href={`/verify/${i.id}`}>verify bundle →</a>
       </div>
