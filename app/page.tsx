@@ -20,11 +20,22 @@ function diskStored(): StoredIntent[] {
   } catch { return []; }
 }
 
+/** Demo order: real Gaian-completed settlements first, then refunds, then the rest. */
+function demoPriority(s: StoredIntent): number {
+  if (s.intent.state === "SETTLED" && s.quote?.orderStatusLabel === "completed") return 0;
+  if (s.intent.state === "SETTLED") return 1;
+  if (s.intent.state === "REFUNDED") return 2;
+  return 3;
+}
+function byDemo(a: StoredIntent, b: StoredIntent): number {
+  return demoPriority(a) - demoPriority(b) || b.intent.createdAt.localeCompare(a.intent.createdAt);
+}
+
 export default async function Home({ searchParams }: { searchParams: Promise<{ selected?: string }> }) {
   const { selected } = await searchParams;
   await intentStore.hydrate();
   const fromStore = intentStore.list();
-  const all = fromStore.length > 0 ? fromStore : diskStored();
+  const all = (fromStore.length > 0 ? fromStore : diskStored()).sort(byDemo);
   const active = all.find((s) => s.intent.id === selected) ?? all[0];
 
   return (
@@ -46,7 +57,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       {all.length === 0 ? (
         <section style={{ marginTop: 20, border: "1px dashed var(--rule-strong)", padding: 20, background: "var(--paper-raised)" }}>
           <strong>No guarded intents yet.</strong>
-          <p style={{ marginBottom: 0 }}>Create one above with the pre-filled sandbox VietQR. You will see the quote leg, the escrow lock tx on Stellar testnet, the Reflector rate pin, and a verification link. If Gaian keys are not configured the intent is <strong>HELD</strong> and says why — settlement is never faked.</p>
+          <p style={{ marginBottom: 0 }}>Create one above with the pre-filled sandbox VietQR. You will see the Gaian quote, the escrow lock (exactly Gaian's <span className="mono">sendMax</span>), the signed payout, and a verification link. If the rate is stale or a provider fails, the intent is <strong>HELD</strong> with the exact reason — settlement is never faked.</p>
         </section>
       ) : (
         <section className="ledger-grid" style={{ marginTop: 20 }}>
@@ -66,7 +77,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         </section>
       )}
       <footer className="mono" style={{ fontSize: 11, color: "var(--ink-soft)", marginTop: 24 }}>
-        Stellar testnet escrow legs are real txs · Gaian sandbox leg needs tenant keys (held, labeled) · Reflector pins are mainnet-read public prices
+        Gaian sandbox settlements are real (quote → signed payout → completed) · escrow is labeled native-hold until a Trustless key is configured · Reflector pins are mainnet-read public prices
       </footer>
     </main>
   );

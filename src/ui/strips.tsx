@@ -138,7 +138,7 @@ export function CreateIntentForm() {
       </div>
       {error && <p style={{ color: "var(--refunded)", marginTop: 10 }}>{error}</p>}
       <p style={{ fontSize: 12, color: "var(--ink-soft)", marginTop: 10 }}>
-        Sandbox VietQR pre-filled (fixture, labeled). Escrow leg runs on Stellar testnet; Gaian leg needs sandbox keys — held intents say so, never fake a settlement.
+        Sandbox VietQR pre-filled (fixture, labeled). The escrow lock funds Gaian's payout directly; if a provider fails the intent is held and says why — never faked.
       </p>
     </form>
   );
