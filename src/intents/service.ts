@@ -187,11 +187,11 @@ export class IntentService {
       if (orderInfo && payoutTxHash) {
         // Coherent release: the payout tx itself is the escrow release —
         // funds went escrow → Gaian deposit → fiat to beneficiary. No second spend.
-        const released = {
+        const released = await this.escrow.withGuardTerminal({
           ...escrowLock, releaseTxHash: payoutTxHash,
           releasedAt: new Date().toISOString(),
           releaseTo: orderInfo.depositAddress,
-        };
+        }, "settle");
         await this.store.setEscrow(intent.id, released);
       } else {
         const payee = input.payee ?? funderPublic;
