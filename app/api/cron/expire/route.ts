@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
+import { intentStore } from "@/intents/store";
+import { EscrowService } from "@/escrow/service";
+import { expireIntents } from "@/intents/expiry";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Expiry worker entry (expanded in T11 with the real refund engine).
- * Guarded by CRON_SECRET: Vercel sends it as a Bearer token; local calls may
- * pass ?secret=. Fails closed when neither matches.
+ * Expiry worker (Vercel Cron -> GET every 5 min, guarded by CRON_SECRET).
+ * Refunds expired, non-settled intents exactly once via EscrowService.
  */
 export async function GET(req: Request) {
   const expected = process.env.CRON_SECRET ?? "";
@@ -16,5 +18,17 @@ export async function GET(req: Request) {
   if (!ok) {
     return NextResponse.json({ error: "UNAUTHORIZED", message: "Missing/invalid cron secret" }, { status: 401 });
   }
-  return NextResponse.json({ checked: 0, refunded: 0, time: new Date().toISOString(), note: "Expiry engine wired in T11" });
+  const escrow = new EscrowService();
+  let payerRefundTo = "";
+  try {
+    const funder = await escrow.ensureDemoFunder();
+    payerRefundTo = funder.publicKey;
+  } catch {
+    payerRefundTo = "";
+  }
+  if (!payerRefundTo) {
+    return NextResponse.json({ checked: 0, refunded: [], skippedSettled: 0, errors: [{ intentId: "-", error: "NO_PAYER_FUNDER cannot refund without funder" }] });
+  }
+  const result = await expireIntents({ store: intentStore, escrow, payerRefundTo });
+  return NextResponse.json({ ...result, time: new Date().toISOString() });
 }
