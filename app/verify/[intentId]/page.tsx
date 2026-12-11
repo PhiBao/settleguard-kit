@@ -60,7 +60,7 @@ async function liveChecks(bundle: ProofBundle): Promise<{ leg: string; result: s
       const sim = await server.simulateTransaction(tx);
       const retval = (sim as rpc.Api.SimulateTransactionSuccessResponse).result?.retval;
       const decoded = retval ? scValToNative(retval) : null;
-      out.push({ leg: "soroban-guard-live", result: `guard state=${JSON.stringify(decoded)}` });
+      out.push({ leg: "soroban-guard-live", result: `guard state=${JSON.stringify(decoded, (_k, v) => (typeof v === "bigint" ? v.toString() : v))}` });
     } catch (e) {
       out.push({ leg: "soroban-guard-live", result: `lookup failed: ${e instanceof Error ? e.message.slice(0, 80) : "error"}` });
     }
